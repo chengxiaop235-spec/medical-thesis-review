@@ -1,0 +1,11 @@
+{
+  "name":"yanmo-medical-review",
+  "private":true,
+  "description":"研墨 · 医学学位论文审阅室",
+  "engines":{"node":">=24"},
+  "scripts":{
+    "build":"node scripts/build.mjs && node scripts/build-pages.mjs",
+    "test":"node scripts/validate-artifact.mjs && node scripts/test.mjs && node scripts/test-pages.mjs",
+    "preview":"node scripts/preview.mjs --guest"
+  }
+}

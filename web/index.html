@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="医学学位论文审阅室，逐段对照修改，核查研究逻辑与术语，跟踪审阅进度。">
+<title>研墨 · 医学学位论文审阅室</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="ai.css">
+<script defer src="ai-core.js"></script>
+<script defer src="icons.js"></script>
+<script defer src="engine.js"></script>
+<script defer src="documents.js"></script>
+<script defer src="ai.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header class="topbar" id="top"></header>
+<div id="layout">
+  <aside id="sidebar" aria-label="论文目录"></aside>
+  <main>
+    <nav id="tabs" aria-label="审阅方式"></nav>
+    <div id="scroll"><div id="work"><noscript>请启用 JavaScript 使用论文审阅室。</noscript></div></div>
+  </main>
+</div>
+<div id="shade" data-act="closeSide"></div>
+<dialog id="aiDlg" aria-labelledby="aiTitle"></dialog>
+<dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+<div id="menu" hidden></div>
+<div id="message" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

@@ -1,0 +1,61 @@
+.modelSettings,.aiAction{color:#2458d9;background:#edf3ff;border:1px solid #d5e3fe;box-shadow:none}
+.visitorNotice{background:#eff6ff;border:1px solid #dce8fe;border-radius:9px;padding:11px 14px;line-height:1.75;font-size:.875rem;color:#394e70;margin-bottom:16px}
+.accountLink{color:#1d53ce;text-underline-offset:3px}
+.accountLink:hover{color:#11399d}
+.modelSettings{border-radius:8px;height:37px;gap:7px;padding:0 12px;min-width:0}
+.modelSettings span{max-width:135px;overflow:hidden;text-overflow:ellipsis}
+.modelSettings:hover,.aiAction:hover{color:#1a4ac4;background:#e5efff;border-color:#bdd3ff}
+.modelSettings.connected{background:#edf8f6;color:#137564;border-color:#c4eae4}
+.actions{gap:11px}
+#saved{margin-left:5px}
+.actions .vline{margin:0 3px}
+.aiBox{max-height:90dvh;display:flex;flex-direction:column}
+#aiTitle,.aiReport h2{display:flex;gap:9px;align-items:center}
+#aiTitle .ico,.aiReport h2 .ico{color:#3169ed}
+.aiFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.aiFields .field{margin-bottom:15px}
+#aiEndpoint[readonly]{color:#697b95;background:#f7f9fc}
+#aiEndpointHelp,#hostLabel,#profileHint{margin-top:-6px;font-size:.85rem}
+#hostLabel{word-break:break-word}
+#aiSecret{width:100%;font-weight:400;font-size:1rem;padding:12px;border-radius:8px;border:1px solid #d4dcea}
+#aiSecret:focus{box-shadow:0 0 0 3px #e5eeff;border-color:#95b5ff;outline:0}
+.aiInfo{display:flex;gap:10px;color:#4f6387;font-size:.9rem;line-height:1.76;background:#f3f7ff;padding:12px 14px;border-radius:10px}
+.aiInfo svg{color:#426adf;margin-top:4px}
+.connectionRows{display:flex;flex-direction:column;gap:10px}
+.connectionRow{display:flex;gap:10px;align-items:center;padding:13px 12px;border:1px solid var(--line);border-radius:10px}
+.connectionRow.on{border-color:#91b6ff;background:#f5f9ff}
+.connectionRow.on .pickConnection svg{color:#285edf}
+.pickConnection{min-width:0;flex:1;gap:10px;text-align:left;justify-content:flex-start;white-space:normal;overflow-wrap:anywhere}
+.pickConnection b{font-size:.95rem}
+.pickConnection small{display:block;margin-top:6px;font-size:.82rem;color:#687b95}
+.reviewScope{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.reviewScope span{font-size:.9rem;color:#5573af}
+.aiPlan{margin-top:14px;padding:14px 16px;border-radius:10px;color:#213b6e;background:#eff5ff;font-size:.9375rem;line-height:1.6}
+.aiPlan p{font-size:.87rem;color:#496284;margin-top:4px}
+#aiDlg .check{margin-top:10px}
+#aiDlg .check input{flex:none}
+#aiDlg .consent{margin-top:16px}
+#aiDlg .dlgBody{scrollbar-color:#d7dfec transparent}
+.sending summary{font-size:.9rem;padding:11px 14px;color:#45618c}
+#docPreview{max-height:250px;overflow:auto;padding:10px 15px;line-height:1.66;overflow-wrap:anywhere;color:#475879}
+#docPreview>div{font-size:.9rem}
+#docPreview p{margin-top:10px;white-space:pre-wrap}
+.aiRunning{display:flex;flex-direction:column;gap:12px;align-items:center}
+.aiRunning span,.aiRunning p{font-size:.9rem;color:#5d7195;text-align:center}
+.aiRunning .aiSpin{background:#e7f0ff;color:#3565e8;padding:12px;border-radius:50%;animation:pulse 1.8s infinite ease}
+@keyframes pulse{50%{opacity:.55}}
+.aiRunning progress{width:100%;height:9px;accent-color:#3263dd}
+.aiAttribution{display:flex;align-items:center;gap:6px;font-size:.8rem;color:#4666ab;margin-bottom:11px}
+.aiRefs{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 12px}
+.evidence{color:#3c66ba;font-size:.8rem;white-space:normal;text-align:left;border-radius:5px;background:#edf4ff;padding:4px 7px}
+.evidence:hover{background:#e2ecff}
+.sourceQuotes{display:flex;flex-direction:column;gap:7px;border-left:3px solid #b5ccfc;padding-left:13px;color:#647697;line-height:1.75;margin:12px 0 15px;font-size:.935rem}
+.held{border-color:#efd3a7;color:#956019;background:#fffdf9}
+.held summary{padding:12px 14px;font-size:.875rem}
+.held .reading{padding:10px 13px}
+@media(max-width:1280px){.actions #saved span{display:none}.picker b{max-width:26vw}}
+@media(max-width:1100px){.actions #saved,.actions .vline{display:none}.studyPicker{max-width:155px}.footMeta{gap:8px}.decisions{gap:7px}.decisions .sm{padding:0 10px}.cardFoot{flex-wrap:wrap}.decisions{margin-left:auto}}
+@media(max-width:955px){.actions .modelSettings span{max-width:100px}.picker b{max-width:33vw}.footMeta .toggle{gap:5px}}
+@media(max-width:730px){.modelSettings{gap:5px;padding:0 8px;height:33px}.actions .modelSettings svg:last-child{display:none}.actions .modelSettings span{max-width:75px}.picker b{max-width:29vw}.aiFields{grid-template-columns:1fr;gap:0}.connectionRow{gap:6px}.connectionRow .btn.sm .ico{display:none}.aiBox .dlgBody{padding:15px}.aiBox .dlgFoot{padding:13px}.cardFoot .footMeta{gap:7px}.cardFoot .decisions{gap:6px}.cardFoot .decisions .btn{font-size:.815rem;padding:0 9px}.aiReport .row{flex-wrap:wrap}}
+@media(max-width:610px){.actions .modelSettings{width:33px;padding:0}.actions .modelSettings span{display:none}.picker b{max-width:36vw}.identity{gap:5px}.aiBox .dlgFoot{gap:5px}.aiBox .dlgFoot .btn{padding:0 12px}.connectionRow .btn.sm{padding:0 7px}}
+@media(max-width:410px){.picker b{max-width:28vw}.actions{gap:4px}.cardFoot .decisions .btn{padding:0 5px;font-size:.795rem}.cardFoot .decisions .btn svg{display:none}.cardFoot{padding:11px}.aiReport h2{font-size:1.02rem}.aiReport .row{gap:5px}}
