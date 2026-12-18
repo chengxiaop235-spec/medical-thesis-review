@@ -1,22 +1,19 @@
-// Uses an in-memory database and fully mocked provider responses. No external requests.
+// Model APIs are simulated. This test never uses a real API key or request.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
-import {DatabaseSync} from 'node:sqlite';
 import {randomBytes} from 'node:crypto';
 import vm from 'node:vm';
 const require=createRequire(import.meta.url);
 const K=require('../web/ai-core.js'),E=globalThis.Engine=require('../web/engine.js'),M=require('../web/documents.js');
+const DirectReview=require('../web/llm.js');
 const read=name=>readFileSync(name,'utf8');
-const worker=(await import('data:text/javascript;base64,'+Buffer.from(read('dist/server/index.js')).toString('base64'))).default;
-const db=new DatabaseSync(':memory:');
-db.exec(read('drizzle/0000_model_connections.sql'));
-const env={YANMO_VAULT_KEY:randomBytes(32).toString('hex'),DB:{prepare(sql){return {bind(...params){const s=db.prepare(sql);return {first:()=>s.get(...params),run:()=>s.run(...params),all:()=>({results:s.all(...params)})}}}}}};
-const secret=randomBytes(30).toString('hex'),origin='https://my-site.example';
+const secret=randomBytes(30).toString('hex');
+const main=DirectReview.create(),other=DirectReview.create();
 let calls=[],code=200,reply={ok:true};
 globalThis.fetch=async(url,options)=>{
  const body=JSON.parse(options.body),headers=new Headers(options.headers);
- calls.push({url,body,headers,redirect:options.redirect});
+ assert.equal(options.credentials,"omit");assert.equal(options.mode,"cors");assert.equal(options.referrerPolicy,"no-referrer");calls.push({url,body,headers,redirect:options.redirect});
  if(code!==200)return new Response('Upstream failure '+secret,{status:code});
  const text=JSON.stringify(reply);
  const message=url.endsWith('/responses')?{output:[{type:'message',content:[{type:'output_text',text}]}]}:
@@ -25,20 +22,17 @@ globalThis.fetch=async(url,options)=>{
   {choices:[{message:{content:text}}]};
  return Response.json({...message,usage:{total_tokens:51}});
 };
-async function api(route,body,status=200,owner='reader1',from=origin){
- const headers={'oai-authenticated-user-id':owner,'Content-Type':'application/json','X-Yanmo-Action':'review-v1',Origin:from};
- const request=new Request(origin+'/api/'+route,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined});
- const res=await worker.fetch(request,env),text=await res.text();
- assert(!text.includes(secret)&&!text.includes('sealed_key'));
- assert.equal(res.status,status,route+' '+text.slice(0,120));
- return JSON.parse(text);
+async function api(route,body,status=200){
+ let result,err;
+ try{result=await main(route,body)}catch(e){err=e}
+ if(status===200){
+  if(err)throw err;
+  assert(!JSON.stringify(result).includes(secret));
+  return result;
+ }
+ assert.equal(err?.status,status,route+' '+String(err?.message||''));
+ assert(!String(err.message).includes(secret));
 }
-for(const file of ['','ai-core.js','ai.js','ai.css','app.js','engine.js','documents.js','icons.js','styles.css']){
- const r=await worker.fetch(new Request(origin+'/'+file),env);assert.equal(r.status,200);assert.equal(await r.text(),read('web/'+(file||'index.html')));
-}
-assert.equal((await worker.fetch(new Request(origin+'/worker/index.mjs'),env)).status,404);
-assert.deepEqual(await api('connections',null,200,''),{guest:true,connections:[]});
-await api('connect',{},403,'reader1','https://elsewhere.example');
 for(const endpoint of ['http://proxy.com/v1','https://127.0.0.1','https://[::1]/','https://user@api.example.org','https://proxy.com/v1?key=test','https://a.local/path','https://a.com:8443/v1','https://other.com/compatible-mode/v1']){
  const provider=endpoint.includes('other')?'qwen':'compatible';
  await api('connect',{provider,model:'test',endpoint,key:secret},400);
@@ -49,7 +43,7 @@ for(const [provider,profile]of Object.entries(K.providers)){
  const endpoint=profile.base||'https://api.example.org/v1/chat/completions';
  const conf={provider,endpoint,model:profile.models[0]||'custom/llm-v1',key:secret};
  const x=await api('connect',conf);const req=calls.at(-1);
- assert.equal(req.redirect,'manual');
+ assert.equal(req.redirect,'error');
  assert.equal(req.headers.get('authorization')||req.headers.get('x-api-key')||req.headers.get('x-goog-api-key'),['messages','gemini'].includes(profile.protocol)?secret:'Bearer '+secret);
  assert(req.url.startsWith(profile.base||'https://api.example.org/v1/'));
  assert(!req.url.includes('chat/completions/chat/completions'));
@@ -60,42 +54,18 @@ for(const [provider,profile]of Object.entries(K.providers)){
  registry[provider]=x.connection.id;assert.equal(x.total,51);
  await api('test',{id:x.connection.id});
 }
-assert.equal((await api('connections')).connections.length,Object.keys(K.providers).length);
-assert.equal((await api('connections',null,200,'reader2')).connections.length,0);
 const id=registry.deepseek;
-await api('test',{id},404,'reader2');
-await api('test',{id},401,'');
-await api('disconnect',{id},401,'');
-await api('review',{id,task:'review'},401,'');
-const guestInput={temporary:true,provider:'deepseek',model:K.providers.deepseek.models[0],key:secret};
-const guestConnect=await api('connect',guestInput,200,'');
-const temporary=guestConnect.connection,guestUse={id:temporary.id,temporary};
-assert(temporary.ticket&&temporary.expires>Date.now());
-assert.equal(db.prepare('SELECT count(*) AS n FROM model_connections WHERE profile_id=?').get(temporary.id).n,0);
-assert.deepEqual(await api('connections',null,200,''),{guest:true,connections:[]});
-await api('test',guestUse,200,'');
+assert.equal((await main('connections')).connections.length,Object.keys(K.providers).length);
+assert.deepEqual((await other('connections')).connections,[]);
+await assert.rejects(other('test',{id}),/没有这个模型/);
 const preBad=calls.length;
-await api('connect',{...guestInput,provider:'compatible',endpoint:'https://api.example.org/v1'},403,'');
-await api('connect',{...guestInput,temporary:false},401,'');
-await api('connect',{...guestInput,key:'x'},400,'');
-await api('test',{id:temporary.id},401,'');
-await api('test',{...guestUse,id},409,'');
-await api('test',{...guestUse,temporary:{...temporary,expires:Date.now()-100}},401,'');
-await api('test',{...guestUse,temporary:{...temporary,model:'switched'}},409,'');
-await api('test',{...guestUse,temporary:{...temporary,provider:'qwen',endpoint:K.providers.qwen.base}},409,'');
-await api('test',guestUse,403,'','https://evil.example');
+await api('connect',{provider:'deepseek',key:'x',model:'deepseek-flash'},400);
 assert.equal(calls.length,preBad);
-console.log('PASS public access, guest credential isolation, no guest DB rows, expiry, tamper protection and cross-site rejection');
-const stored=db.prepare('SELECT * FROM model_connections').all();
-assert(stored.every(v=>v.sealed_key.includes('.')&&!JSON.stringify(v).includes(secret)));
-assert.equal(new Set(stored.map(x=>x.sealed_key)).size,stored.length);
-db.prepare('UPDATE model_connections SET model=? WHERE profile_id=?').run('modified',registry.compatible);
-await api('test',{id:registry.compatible},409);
 await api('disconnect',{id:registry.compatible});
-await api('test',{id:registry.compatible},404);
+await api('test',{id:registry.compatible},400);
 for(const n of [301,401,403,429,500]){code=n;await api('test',{id},n===429?429:502)}
 code=200;reply={ok:true,leak:secret};await api('test',{id},502);
-console.log('PASS 10 providers / four API protocols, user access, key encryption, key redaction, deletion and error responses');
+console.log('PASS per-page credentials, 10 API configurations, no-cookie mode, redirect refusal, redaction and error handling');
 
 const d=E.create('模拟论文');
 d.sections[0].items=[E.para('术后恢复的观察性研究')];
@@ -105,7 +75,7 @@ d.sections[5].items=[E.para('两组恢复时间差异无统计学意义。')];
 d.sections[7].items=[E.para('尚需扩大样本验证。')];
 d.sections[7].items[0].status='kept';
 const client=read('web/ai.js').replace('return {init,act,settingButton','return {collect,merge,launch,init,act,settingButton')+'\nAdvisor';
-const ctx={AIKit:K,E,d,structuredClone,cache:null};
+const ctx={AIKit:K,DirectReview,E,d,structuredClone,cache:null};
 const advisor=vm.runInNewContext(client,ctx);
 const data=advisor.collect('whole');
 const {source,targets}=data;data.kind='whole';data.terms=['患者'];
@@ -123,8 +93,6 @@ const issue={level:'重点',cat:'样本量',label:'例数不一致',detail:'请�
 const notes=[{tag:'表达',detail:'精简“共有”，保留原数值。'}];
 reply={paragraphs:[{n:3,draft:'研究共纳入130例患者。',notes},{n:2,draft:'纳入118例患者。',notes,refs:[...refs,{n:4,quote:'不存在的引用'}],issues:[issue]}]};
 const r=await review(work);
-const guestReview=await api('review',{...guestUse,task:'review',work},200,'');
-assert.deepEqual(guestReview.result,r.result);
 assert.deepEqual(JSON.parse(calls.at(-1).body.messages[1].content).source,JSON.parse(JSON.stringify(source)));
 const stage={time:Date.now(),model:'test',stamp:E.stamp(d),mode:'全文直读'};
 advisor.merge(r.result,data,stage);
@@ -160,3 +128,6 @@ for(const task of ['map','reduce']){
 const giant=[{n:1,t:'A'.repeat(9000)}];assert(K.context(giant,[],K.plan(giant,[],8000,true),['摘要']).source.length>0);
 assert.throws(()=>K.plan(giant,giant,8000));
 console.log('PASS hierarchical context, source coverage, target prioritization, map and reduce responses, oversized input');
+await main('reset');
+assert.equal((await main('connections')).connections.length,0);
+await assert.rejects(main('test',{id}),/没有这个模型/);
