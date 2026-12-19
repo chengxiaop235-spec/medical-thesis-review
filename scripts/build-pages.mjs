@@ -10,7 +10,8 @@ mkdirSync('docs',{recursive:true});
 writeFileSync('docs/.nojekyll','');
 copyFileSync('web/mark.svg','docs/mark.svg');
 copyFileSync('web/lucide-license.txt','docs/lucide-license.txt');
-const style=(read('styles.css')+'\n'+read('ai.css')).replace('progress.svg',svg('progress.svg'))+
+const landscape='data:image/webp;base64,'+readFileSync('web/landscape.webp').toString('base64');
+const style=(read('styles.css')+'\n'+read('ai.css')).replace('progress.svg',svg('progress.svg')).replace('landscape.webp',landscape)+
  '\n.modelSettings{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-weight:600;white-space:nowrap}';
 let editor=read('app.js')
  .replaceAll('YanmoDesk','YanmoLocalDesk')

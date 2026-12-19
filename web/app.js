@@ -16,7 +16,66 @@ const byId=id=>E.all(d).find(r=>r.p.id===id);
 const getIssues=()=>cache||(cache=E.issues(d));
 const storageKey='yanmo-papers-1',prefs='yanmo-prefs-1';
 function request(req){return new Promise((ok,no)=>{req.onsuccess=()=>ok(req.result);req.onerror=()=>no(req.error)})}
-function savePrefs(){try{localStorage.setItem(prefs,JSON.stringify({active:d.id,hi}))}catch{}}
+// Workspace preferences stay separate from manuscript content and review status.
+let single=false,folded=false;
+const focused=new Map();
+const chapterIcons={title:'Type',zh:'FileText',en:'Languages',intro:'BookOpen',review:'LibraryBig',theory:'Layers3',design:'Network',methods:'SlidersHorizontal',proof:'GitBranch',argument:'TextQuote',results:'ChartNoAxesCombined',discussion:'MessageSquareText',limits:'Target',conclusion:'ClipboardCheck',refs:'BookMarked',caption:'LayoutGrid',appendix:'Files',thanks:'Ribbon'};
+const filterName=key=>({all:'全部段落',open:'未完成',done:'已完成'})[key]||E.states[key];
+function filteredRows(s){
+ return s.items.map((p,i)=>({p,i})).filter(({p})=>filter==='all'||filter==='done'&&E.done(p)||filter===p.status||filter==='open'&&!E.done(p));
+}
+function reviewPosition(s,rows){
+ const id=focused.get(s.id);
+ const prior=s.items.findIndex(p=>p.id===id);
+ const index=rows.findIndex(row=>row.i>=prior);
+ return index<0?Math.max(0,rows.length-1):index;
+}
+function setMode(mode){
+ if(single===mode)return;
+ const s=current();
+ if(mode){
+  // The preceding card may still peek out above a search hit near the chapter end.
+  const view=scrollBox.getBoundingClientRect();
+  const edge=Math.max(view.top,$('.reviewBar').getBoundingClientRect().bottom);
+  let best=0,active;
+  for(const el of document.querySelectorAll('#work .card')){
+   const box=el.getBoundingClientRect();
+   if(box.top>=view.bottom)break;
+   const visible=Math.min(box.bottom,view.bottom)-Math.max(box.top,edge);
+   if(el.id==='p-'+focused.get(s.id)&&box.top>=edge&&box.bottom<=view.bottom){active=el;break}
+   if(visible>best){best=visible;active=el}
+  }
+  if(active)focused.set(s.id,active.id.slice(2));
+ }
+ single=mode;savePrefs();render(single);
+ const id=focused.get(s.id);
+ if(!single&&id&&filteredRows(s)[0]?.p.id!==id)$('#p-'+id)?.scrollIntoView({block:'start'});
+ $('.viewModes [aria-pressed="true"]')?.focus?.({preventScroll:true});
+}
+function stepParagraph(by){
+ const s=current(),rows=filteredRows(s),row=rows[reviewPosition(s,rows)+by];
+ if(!row)return;
+ focused.set(s.id,row.p.id);
+ render(true);
+ // Keep the next decision visible after leaving an expanded chapter report.
+ if($('.lensBody')?.open)$('#p-'+row.p.id)?.scrollIntoView({block:'start'});
+ const next=$('.pager [data-id="'+by+'"]');
+ (next?.disabled?$('.pager [data-id="'+(-by)+'"]'):next)?.focus?.({preventScroll:true});
+}
+function resumeReview(){
+ const rows=E.all(d),start=d.sections.indexOf(current());
+ const order=d.sections.slice(start).concat(d.sections.slice(0,start));
+ const pending=new Map();
+ for(const r of rows)if(!E.done(r.p)&&!pending.has(r.s.id))pending.set(r.s.id,r.p.id);
+ const next=order.find(s=>pending.has(s.id));
+ if(next)go(pending.get(next.id));
+ else if(!rows.length){close();page='edit';filter='all';render(true);addText()}
+ else{close();page='logic';filter='all';render(true)}
+}
+function sidebarControl(){
+ return button('fold',folded?'PanelLeftOpen':'PanelLeftClose','','tool fold','',folded?'展开目录':'收起目录','aria-controls="sidebar" aria-expanded="'+(!folded)+'"');
+}
+function savePrefs(){try{localStorage.setItem(prefs,JSON.stringify({active:d.id,hi,folded,single}))}catch{}}
 function status(){
  const el=$('#saved');if(el)el.innerHTML=saveOK?ico('CloudCheck',19)+'<span>已保存至本地</span>':ico('CloudOff',19)+'<span>保存失败，请导出</span>';
 }
@@ -33,7 +92,7 @@ function persist(del){
 }
 async function load(){
  let choices={};
- try{choices=JSON.parse(localStorage.getItem(prefs))||{};hi=choices.hi!==false}catch{}
+ try{choices=JSON.parse(localStorage.getItem(prefs))||{};hi=choices.hi!==false;folded=choices.folded===true;single=choices.single===true}catch{}
  try{
   const req=indexedDB.open('YanmoDesk',1);
   req.onupgradeneeded=()=>req.result.createObjectStore('papers',{keyPath:'id'});
@@ -62,6 +121,7 @@ function brand(){
 function render(top=false){
  const rows=E.all(d),total=rows.length,done=rows.filter(r=>E.done(r.p)).length,percent=total?Math.round(done*100/total):0;
  const issues=getIssues().filter(f=>!f.done).length;
+ document.body.classList.toggle('directory-folded',folded);
  $('#top').innerHTML=`
  <div class="row identity">
  ${tool('side','Menu','论文目录','','mobile')}
@@ -72,29 +132,32 @@ function render(top=false){
  <button class="studyPicker" data-act="profile" title="学科、论文类型与润色风格">${ico('Layers3',16)}<span>${esc(E.profiles[E.profile(d)].name)}</span>${ico('ChevronDown',14)}</button>
  </div>
  <div class="row actions">
- ${Advisor.settingButton()}
  <button id="saved" data-act="help" title="查看自动保存与备份说明"></button><i class="vline"></i>
+ ${Advisor.settingButton()}
  ${button('import','Upload','导入','btn white','','导入论文或备份')}
  <button class="btn blue" data-act="export" aria-label="导出" aria-haspopup="menu">${ico('Download')}<span>导出</span>${ico('ChevronDown',15)}</button>
  </div>`;
  status();Advisor.drawStatus();
  $('#sidebar').innerHTML=`
  <div class="progress">
- <span>全文审阅进度</span>
- <div class="percent">${percent}<small>%</small></div>
- <div class="bar" role="progressbar" aria-label="全文审阅进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><div style="width:${percent}%"></div></div>
- <div class="completion">已完成 <b>${done}</b> / ${total} 段</div>
+  <div class="row progressInfo">
+   <div class="percent" style="--amount:${percent}%" role="progressbar" aria-label="全文审阅进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><strong>${percent}<small>%</small></strong></div>
+   <div>全文审阅进度<div class="completion">已完成 <b>${done}</b> / ${total} 段</div></div>
+  </div>
+  <button type="button" class="resume" data-act="resume">${total?done<total?'继续审阅':'查看全文逻辑':'录入原文'}${ico('ChevronRight',16)}</button>
  </div>
  <div class="sideTitle"><span>论文目录</span>${tool('newSection','Plus','新增章节')}</div>
  <div id="chapters">${d.sections.map(s=>{
   const n=s.items.filter(E.done).length,full=n&&n===s.items.length;
-  return `<button type="button" class="chapter ${page==='edit'&&s.id===d.current?'active':''}" data-act="section" data-id="${s.id}" title="${esc(s.name)} · 已完成 ${n} / ${s.items.length} 段">${ico(s.kind==='title'?'Type':s.kind==='refs'?'BookOpen':s.kind==='en'?'Languages':'FileText',17)}<span>${esc(s.name)}</span><small>${full?ico('CircleCheck',16):n+' / '+s.items.length}</small></button>`;
+  const active=page==='edit'&&s.id===d.current;
+  return `<button type="button" class="chapter ${active?'active':''}" ${active?'aria-current="true"':''} data-act="section" data-id="${s.id}" title="${esc(s.name)} · 已完成 ${n} / ${s.items.length} 段">${ico(Object.hasOwn(chapterIcons,s.kind)?chapterIcons[s.kind]:'FileText',17)}<span>${esc(s.name)}</span><small>${full?ico('CircleCheck',16):n+' / '+s.items.length}</small></button>`;
  }).join('')}</div>
  <div class="sideBottom">${button('profile','Layers3',E.profiles[E.profile(d)].name,'plain profileMobile')}${button('search','Search','搜索全文','plain searchMobile')}${button('terms','ShieldCheck','学术术语库','plain')}${button('help','CircleQuestionMark','使用说明','plain')}</div>`;
- $('#tabs').innerHTML=`<div class="tabset">${tabs.map(([key,icon,label])=>`<button data-act="page" data-id="${key}" class="tab ${page===key?'active':''}" ${page===key?'aria-current="page"':''}>${ico(icon,18)}<span>${label}</span>${key==='flags'&&issues?'<b>'+issues+'</b>':''}</button>`).join('')}</div><button class="searchBtn" data-act="search" aria-label="搜索全文" title="搜索全文 (Ctrl+K)">${ico('Search',18)}<span>搜索全文</span><kbd>Ctrl K</kbd></button>`;
+ $('#tabs').innerHTML=`${sidebarControl()}<div class="tabset">${tabs.map(([key,icon,label])=>`<button data-act="page" data-id="${key}" class="tab ${page===key?'active':''}" ${page===key?'aria-current="page"':''}>${ico(icon,18)}<span>${label}</span>${key==='flags'&&issues?'<b>'+issues+'</b>':''}</button>`).join('')}</div><button class="searchBtn" data-act="search" aria-label="搜索全文" title="搜索全文 (Ctrl+K)">${ico('Search',18)}<span>搜索全文</span><kbd>Ctrl K</kbd></button>`;
  const y=scrollBox.scrollTop;
+ const prevId=single&&page==='edit'?focused.get(d.current):null;
  $('#work').innerHTML=({edit:renderEditor,logic:renderLogic,summary:renderSummary,flags:renderFlags}[page])();
- scrollBox.scrollTop=top?0:y;
+ scrollBox.scrollTop=top||(prevId&&prevId!==focused.get(d.current))?0:y;
  if(page==='edit')$('#chapters .active')?.scrollIntoView({block:'nearest'});
 }
 const empty=(icon,title,desc,action='')=>`<section class="empty surface"><div>${ico(icon,28)}</div><h3>${esc(title)}</h3><p>${esc(desc)}</p>${action}</section>`;
@@ -102,20 +165,30 @@ function header(name,sub,buttons=''){
  return `<div class="heading"><div class="headingName"><h1>${esc(name)}</h1>${sub?'<span class="meta">'+esc(sub)+'</span>':''}</div><div class="row controls">${buttons}</div></div>`;
 }
 function renderEditor(){
- const s=current(),items=s.items,n=items.length;
- const filtered=items.map((p,i)=>({p,i})).filter(({p})=>filter==='all'||filter==='done'&&E.done(p)||filter===p.status||filter==='open'&&!E.done(p));
- return `<div class="heading">
- <div class="headingName"><button class="sectionTitle" data-act="chapterOptions" title="章节设置"><h1>${esc(s.name)}</h1>${ico('ChevronDown',17)}</button>
- <span class="meta">${n} 段 <i>·</i> ${textCount(items.map(p=>p.raw).join(''))}</span>
+ const s=current(),rows=filteredRows(s),pos=reviewPosition(s,rows),active=rows[pos];
+ if(single&&active)focused.set(s.id,active.p.id);
+ const visible=single&&active?[active]:rows;
+ const pager=single&&active?`<div class="row pager" role="group" aria-label="切换当前筛选中的段落">
+  ${button('step','ChevronLeft','','tool','-1','上一段',pos===0?'disabled':'')}
+  <span aria-live="polite">${pos+1} / ${rows.length}</span>
+  ${button('step','ChevronRight','','tool','1','下一段',pos===rows.length-1?'disabled':'')}
+ </div>`:'';
+ return `${chapterPanel(s)}
+ <div class="reviewBar">
+  <div class="row browse">
+   <div class="viewModes" role="group" aria-label="段落显示方式">
+    ${button('mode','Rows3','连续','','list','连续查看本章段落','aria-pressed="'+(!single)+'"')}
+    ${button('mode','Focus','单段','','single','单段专注模式','aria-pressed="'+single+'"')}
+   </div>
+   <button type="button" class="filter ${filter==='all'?'':'blueText'}" data-act="filter" title="按修改状态筛选" aria-haspopup="menu">${ico('ListFilter',16)}<span>${filterName(filter)}</span>${ico('ChevronDown',14)}</button>
+   ${pager}
+  </div>
+  <div class="row controls">
+   ${button('add','Plus','新增段落','btn white','','新增段落','aria-label="新增段落"')}
+   <button class="btn blue" data-act="ai-scope" aria-haspopup="menu">${ico('Sparkles')}<span>AI 审阅</span>${ico('ChevronDown',15)}</button>
+  </div>
  </div>
- <div class="row controls">
- ${button('filter','ListFilter',filter==='all'?'筛选':({done:'已完成',open:'未完成'})[filter]||E.states[filter],'filter '+(filter==='all'?'':'blueText'),'','按修改状态筛选')}
- <i class="vline"></i>
- ${button('add','Plus','新增段落','btn white')}
- <button class="btn blue" data-act="ai-scope" aria-haspopup="menu">${ico('Sparkles')}<span>AI 审阅</span>${ico('ChevronDown',15)}</button>
- </div></div>
- ${chapterPanel(s)}
- ${n?(filtered.length?filtered.map(r=>card(r.p,r.i)).join(''):empty('ListFilter','没有符合条件的段落','换个筛选条件，或显示本章全部段落。',button('all','','显示全部','btn white'))):empty('FilePenLine','录入'+s.name,'可一次粘贴多段原文，按换行拆分后逐段审阅。',button('add','Plus','录入原文','btn blue'))}`;
+ ${s.items.length?(visible.length?visible.map(r=>card(r.p,r.i)).join(''):empty('ListFilter','没有符合条件的段落','换个筛选条件，或显示本章全部段落。',button('all','','显示全部','btn white'))):empty('FilePenLine','录入'+s.name,'可一次粘贴多段原文，按换行拆分后逐段审阅。',button('add','Plus','录入原文','btn blue'))}`;
 }
 function notesHtml(notes){
  const colors=t=>/学术|术语|英文|题名/.test(t)?'violet':/逻辑|统计|证据|时间|引文/.test(t)?'orange':/保留/.test(t)?'gray':'green';
@@ -218,14 +291,29 @@ function chapterPanel(s){
    <div class="point"><strong>本地核对</strong><div>${n?'本章 '+n+' 段，'+s.items.filter(E.done).length+' 段已确认，'+issues.length+' 条关联问题待核对。':'录入正文后，可按段查看核对建议。'}${lens}</div></div>
   </div>`;
  return `<section class="lens surface" aria-label="章节审阅">
-  <div class="lensBar"><div class="lensMeta">${button('profile','Sparkles',S.styles[cfg.style],'polishLink','','学科与润色风格')}<span>${esc(cfg.field)}</span><i></i>${button('renameSection','Layers3',S.role(s.kind)[0],'kindLink','','设置本章类型与补充要求')}</div>
-  <div class="lensButtons">${button('guides','BookOpen','查看提示词','text')}${Advisor.online&&n?button('ai-section','ScanText',a?'重新分析本章':'AI 分析本章','btn white sm'):''}</div></div>
-  <details class="lensBody" ${a?'open':''}><summary>${a?'章节分析':'本章重点'} <span>${esc(a?a.overview[0]?.text||s.name:focus)}</span></summary>${advice}</details>
+  <div class="chapterIntro">
+   <div class="headingName">
+    <h1><button type="button" class="sectionTitle" data-act="chapterOptions" aria-haspopup="menu" title="${esc(s.name)} · 章节设置"><span>${esc(s.name)}</span>${ico('ChevronDown',17)}</button></h1>
+    <span class="meta">${n} 段 <i>·</i> ${textCount(s.items.map(p=>p.raw).join(''))}</span>
+   </div>
+   <div class="lensBar">
+    <div class="lensMeta">${button('profile','Sparkles',S.styles[cfg.style],'polishLink','','学科与润色风格')}<span title="${esc(cfg.field)}">${esc(cfg.field)}</span></div>
+    <div class="lensButtons">
+     ${button('renameSection','Layers3','章节要求','kindLink','','设置本章类型与补充要求 · '+S.role(s.kind)[0])}
+     ${button('guides','BookOpen','查看提示词','text')}
+     ${Advisor.online&&n?button('ai-section','ScanText',a?'重新分析本章':'AI 分析本章','btn white sm'):''}
+    </div>
+   </div>
+  </div>
+  <details class="lensBody" ${a?'open':''}>
+   <summary>${ico('ChevronRight',15)}<b>${a?'章节分析':'本章重点'}</b> <span>${esc(a?a.overview[0]?.text||s.name:focus)}</span></summary>
+   ${advice}
+  </details>
  </section>`;
 }
 function paragraphReview(p,i){
  const s=current(),a=p.ai?.analysis||S.diagnostic(s,p,i);
- return `<details class="paraReview" ${p.ai?.analysis?'open':''}><summary>${p.ai?.analysis?'段落分析':'本段核对'} <small>${esc(a.role)}</small></summary><div><p>${esc(a.diagnosis)}</p><p><b>改进建议</b> ${esc(a.action)}</p>${button('guides','BookOpen','查看本段提示词','text',p.id)}</div></details>`;
+ return `<details class="paraReview" ${p.ai?.analysis?'open':''}><summary>${ico('ChevronRight',15)}${p.ai?.analysis?'段落分析':'本段核对'} <small>${esc(a.role)}</small></summary><div><p>${esc(a.diagnosis)}</p><p><b>改进建议</b> ${esc(a.action)}</p>${button('guides','BookOpen','查看本段提示词','text',p.id)}</div></details>`;
 }
 function guideDialog(id=''){
  const r=byId(id),s=r?.s||current(),cfg=E.config(d);
@@ -342,13 +430,16 @@ function flagDialog(id='',item=null){
  });
 }
 function jump(id){
+ if(single&&page==='edit'&&focused.get(d.current)!==id&&current().items.some(p=>p.id===id)){
+  focused.set(d.current,id);render(true);
+ }
  const el=$('#p-'+id);if(el){
   el.scrollIntoView({block:'start'});el.classList.add('located');
   setTimeout(()=>el.classList.remove('located'),1300)
  }
 }
 function go(id){
- const r=byId(id);if(!r)return;close();page='edit';filter='all';d.current=r.s.id;persist();render(true);jump(id)
+ const r=byId(id);if(!r)return;close();page='edit';filter='all';d.current=r.s.id;focused.set(d.current,id);persist();render(true);jump(id)
 }
 function find(value=''){
  const rows=E.all(d);
@@ -403,6 +494,7 @@ function help(){
  dialog('使用说明',`<div class="guide">
  <h3>从自己的论文开始</h3><p>点击顶部论文名称新建或切换论文，也可以导入 Word、文本或 JSON 备份。示例稿仅展示操作，内容不作为研究依据。</p>
  <h3>选择学科与论文类型</h3><p>新建或导入时可指定学科与论文类型，也可自动识别。点击章名旁的菜单可以调整章节类型和本章要求。随后可在顶部或目录下方调整。本稿中的关键词与常用缩写会加入术语库，请核对同一缩写在不同学科中的定义。录入前请去除可识别个人的信息。</p><h3>Nature Polish</h3><p>点击「查看提示词」核对本章的写作指引，展开段落中的核对栏可查看本段要求。这是一套学术编辑风格，投稿请以目标期刊的要求为准。</p><h3>逐段润色</h3><p>选择章节，点击“新增段落”粘贴原文。新录入段落默认按本地语体和术语规则生成建议。导入长文后，可逐段或整章润色。三栏右上角均可编辑。</p>
+ <h3>逐段导航</h3><p>「连续」显示本章筛选出的全部段落。「单段」只看其中一段，点击左右箭头切换，或按 Alt + ↑ / ↓。目录上方的「继续审阅」会先找当前章第一处未完成的段落，再查下一章。电脑端可点击逐段审阅左侧的图标收起目录。</p>
  <h3>确认与回退</h3><p>“采纳修改”使用建议稿，“保留原文”沿用原始文字。两者都记入进度。修改后可在历史记录中恢复旧版本，未确认的建议不进入正文稿。</p>
  <h3>AI 全文审阅</h3><p>在模型设置中选择服务商，输入模型 ID 和密钥，测试成功后即可使用，刷新或关闭页面时将清除密钥。“AI 分析本章”只提供章节诊断。整章审阅可同时分析章节和各段，全文批量审阅可勾选附加章节报告。批量润色会跳过已确认段落，默认也跳过已生成 AI 建议的段落。AI 逻辑审查会同时生成中心提炼。长文分块时先提炼各块证据，再结合相关原句审阅。每次开始前请确认材料已脱敏并检查模型调用成本。</p>
  <h3>审查范围</h3><p>全文逻辑审查按文字线索核对章节、术语、数字及时间顺序，中心内容提炼摘取关键原句。规则无法验证原始数据、引文真实性或专业推论，需由作者核实。</p>
@@ -415,6 +507,12 @@ function handle(act,id,el){
  const paper=docs.find(q=>q.id===id);
  if(!['filter','chapterOptions','export','more'].includes(act))closeMenu();
  switch(act){
+ case 'mode':setMode(id==='single');break;
+ case 'step':if(single)stepParagraph(Number(id));break;
+ case 'resume':resumeReview();break;
+ case 'fold':
+  folded=!folded;savePrefs();document.body.classList.toggle('directory-folded',folded);
+  el.outerHTML=sidebarControl();$('.fold')?.focus?.({preventScroll:true});break;
  case 'side':document.body.classList.toggle('openSide');break;
  case 'closeSide':document.body.classList.remove('openSide');break;
  case 'close':close();break;
@@ -531,6 +629,9 @@ document.addEventListener('click',e=>{
  handle(el.dataset.act,el.dataset.id||'',el);
 });
 document.addEventListener('keydown',e=>{
+ if(single&&page==='edit'&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&['ArrowUp','ArrowDown'].includes(e.key)&&!$dlg.open&&!$('#aiDlg').open&&$menu.hidden&&!Advisor.busy()&&!document.body.classList.contains('openSide')){
+  e.preventDefault();stepParagraph(e.key==='ArrowDown'?1:-1);return;
+ }
  if(e.key==='Escape'){closeMenu();document.body.classList.remove('openSide')}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$dlg.open&&!$('#aiDlg').open){e.preventDefault();find()}
 });

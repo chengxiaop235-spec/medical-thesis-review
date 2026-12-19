@@ -24,7 +24,7 @@ for(let n=0;n<4;n++){
 console.log('PASS homepage artwork, anchors, entry, downloads and four subject previews');
 const noop=()=>{},elements={},store={};
 const state=createContext({
- document:{addEventListener:noop,querySelector:s=>(elements[s]??={innerHTML:'',classList:{remove:noop,toggle:noop},addEventListener:noop,scrollIntoView:noop}),body:{classList:{remove:noop}}},
+ document:{addEventListener:noop,querySelector:s=>(elements[s]??={innerHTML:'',classList:{remove:noop,toggle:noop},addEventListener:noop,scrollIntoView:noop}),body:{classList:{remove:noop,toggle:noop,contains:()=>false}}},
  window:{addEventListener:noop},localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>store[k]=v},
  crypto,TextEncoder,TextDecoder,Blob,Response,URL,structuredClone,setTimeout,clearTimeout,
  btoa,atob,queueMicrotask
@@ -41,6 +41,36 @@ for(const [tab,expected]of [['logic','跨章节核对'],['summary','中心内容
  run('page="'+tab+'";render(true)');
  assert(elements['#work'].innerHTML.includes(expected),tab);
 }
+// Simulate a search hit near the end of a chapter. Part of the previous card
+// remains above it, but switching views should keep the target in focus.
+const before=run('JSON.stringify(d)');
+const ids=Array.from(run('current().items.map(p=>p.id)'));
+assert.equal(ids.length,3);
+state.document.querySelector('#dialog').close=noop;
+for(const id of ids)state.document.querySelector('#p-'+id).classList.add=noop;
+elements['#scroll'].getBoundingClientRect=()=>({top:100,bottom:800});
+state.document.querySelector('.reviewBar').getBoundingClientRect=()=>({bottom:170});
+state.document.querySelectorAll=sel=>sel==='#work .card'?ids.map((id,i)=>({
+ id:'p-'+id,getBoundingClientRect:()=>({top:i*380-460,bottom:i*380-100})
+})):[];
+const shown=()=>[...elements['#work'].innerHTML.matchAll(/<article class="card surface" id="p-([^"]+)"/g)].map(m=>m[1]);
+run('go(current().items[2].id);setMode(true)');
+assert.deepEqual(shown(),ids.slice(2));
+run('stepParagraph(1)');
+assert.deepEqual(shown(),ids.slice(2));
+run('stepParagraph(-1)');
+assert.deepEqual(shown(),[ids[1]]);
+run('filter="pending";render(true)');
+assert.deepEqual(shown(),[ids[2]]);
+run('filter="done";render(true)');
+assert.deepEqual(shown(),[]);
+run('resumeReview()');
+assert.deepEqual(shown(),[ids[0]]);
+assert.equal(JSON.parse(store['yanmo-local-prefs-1']).single,true);
+run('setMode(false)');
+assert.deepEqual(shown(),ids);
+assert.equal(run('JSON.stringify(d)'),before);
+console.log('PASS focus, last search hit, filtered navigation, resume and unchanged manuscript');
 const raw=run('current().items.at(-1).raw');
 run('E.review(current().items.at(-1),current(),d);persist();render(true)');
 assert.equal(run('current().items.at(-1).raw'),raw);
@@ -49,6 +79,10 @@ assert(run('M.word(M.restore(M.backup(d)),true).size')>1000);
 assert(store['yanmo-local-papers-1']);
 console.log('PASS Pages links, standalone initialization, 4 review tabs, local storage, review, backup and Word export');
 const online=readFileSync('docs/review.html','utf8').replaceAll('\r\n','\n');
+for(const html of [online,local]){
+ assert(html.includes('data:image/webp;base64,'+readFileSync('web/landscape.webp').toString('base64')));
+ assert(html.includes('class="reviewBar"')&&html.includes('单段专注模式'));
+}
 for(const html of [online,home,local]){
  assert(!/chatgpt\.site|signin-with-chatgpt|oai-authenticated-user|<script[^>]+src=/i.test(html));
  for(const [_,content] of html.matchAll(/<script>([\s\S]*?)<\/script>/gi)){
@@ -57,7 +91,7 @@ for(const html of [online,home,local]){
 }
 const nodes={},saved={},calls=[],events={};
 const onlineContext=createContext({
- document:{addEventListener:noop,querySelector:s=>nodes[s]??={innerHTML:'',classList:{remove:noop,toggle:noop},addEventListener:noop,scrollIntoView:noop},body:{classList:{remove:noop}}},
+ document:{addEventListener:noop,querySelector:s=>nodes[s]??={innerHTML:'',classList:{remove:noop,toggle:noop},addEventListener:noop,scrollIntoView:noop},body:{classList:{remove:noop,toggle:noop,contains:()=>false}}},
  window:{addEventListener:(event,cb)=>(events[event]??=[]).push(cb)},localStorage:{getItem:k=>saved[k]??null,setItem:(k,v)=>saved[k]=v},
  crypto,TextEncoder,TextDecoder,Blob,Response,URL,structuredClone,setTimeout,clearTimeout,btoa,atob,queueMicrotask,AbortController,
  fetch:async(url,options)=>{calls.push([url,JSON.parse(options.body)]);return Response.json({choices:[{message:{content:'{"ok":true}'}}]})}
