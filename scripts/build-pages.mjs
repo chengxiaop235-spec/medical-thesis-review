@@ -34,7 +34,7 @@ let advisor='"use strict";\nconst Advisor=(()=>{\n const job=null;\n'+
  slice("    case 'copyReport':","  }catch(e){if(dl().open)")+
  ' }\n function settingButton(){const address=typeof location!=="undefined"&&location.protocol==="file:"?"'+hosted+'":"./review.html";return \'<a class="modelSettings" aria-label="AI 直连版（新窗口）" title="在新窗口打开在线版，稿件不会自动传送" target="_blank" rel="noreferrer noopener" href="\'+address+\'">\'+ico("Sparkles",17)+\'<span>AI 直连版</span></a>\'}\n'+
  ' const init=()=>{},drawStatus=()=>{};return {init,act,settingButton,drawStatus,paragraph,held,report,busy:()=>false};})();\n';
-const common=['icons.js','engine.js','documents.js'];
+const common=['icons.js','scholar.js','engine.js','documents.js'];
 function bundle(direct){
  const scripts=direct?[...common,'ai-core.js','llm.js','ai.js','app.js'].map(read):[...common.map(read),advisor,editor];
  for(const script of scripts){

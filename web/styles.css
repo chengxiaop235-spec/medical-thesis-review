@@ -369,3 +369,37 @@ input[type=checkbox]{accent-color:var(--blue);width:16px;height:16px;margin:0}
  .identity .vline{display:block;height:18px}
 }
 @media(max-width:390px){.picker b{max-width:35vw}.tab{font-size:.8rem}.tabset{justify-content:flex-start;gap:13px}.colTitle .tool{width:30px}}
+/* Review guidance stays close to the text while leaving the three columns intact. */
+.lens{margin:0 0 18px;padding:0 20px;background:linear-gradient(110deg,#f4f8ff,#fff 70%);border-color:#d7e3f6}
+.lensBar,.lensMeta,.lensButtons,.guideButtons{display:flex;align-items:center;gap:15px;flex-wrap:wrap}
+.lensBar{padding:15px 0 10px;justify-content:space-between;gap:10px}
+.lensMeta{color:#556887;font-size:.85rem;gap:12px;min-width:0;overflow-wrap:anywhere}
+.lensMeta i{width:3px;height:3px;background:#8a9ebc;border-radius:100%}
+.polishLink{font-weight:650;font-size:.91rem;color:#285dcc;letter-spacing:.005em}
+.kindLink{color:#526989;font-size:.85rem}.kindLink svg,.lensButtons .ico{width:16px;height:16px}
+.lensButtons .btn.sm{height:32px;padding:0 11px;font-size:.82rem;color:#2558bf;border-color:#cadbf7}
+.lensButtons .text{font-size:.83rem;color:#506c94}
+.lensBody,.paraReview{border:0;border-radius:0;background:none;margin:0;box-shadow:none}
+.lensBody summary{padding:1px 0 15px;font-size:.86rem;line-height:1.7;color:#31466a}
+.lensBody summary span{font-weight:400;color:#566984;margin-left:10px;overflow-wrap:anywhere}
+.lensBody[open] summary span{display:none}
+.lensBody summary::marker,.paraReview summary::marker{color:#6f8bbf}
+.chapterOpinion{padding:13px 0 17px;border-top:1px solid #dce6f5;font-size:.9rem;line-height:1.8;color:#425472;overflow-wrap:anywhere}
+.analysisBy{font-size:.8rem;color:#5e7091}
+.point{display:grid;grid-template-columns:110px minmax(0,1fr);margin:6px 0 9px;gap:8px}
+.point strong{font-weight:600;color:#254979}.point .refs{margin-top:5px}
+.firstFix{margin-top:4px;display:flex;gap:9px;align-items:baseline;flex-wrap:wrap}
+.paraReview{background:#f3f7fd;border-radius:8px;margin:0 0 14px}
+.paraReview summary{font-size:.84rem;line-height:1.7;padding:9px 11px;color:#355789}
+.paraReview summary small{font-size:.82rem;color:#536a8e;margin-left:4px}
+.paraReview>div{padding:0 12px 12px;color:#3c5477;font-size:.88rem;line-height:1.78;overflow-wrap:anywhere}
+.paraReview p{margin:0 0 7px}.paraReview b{font-weight:600;color:#30589a}
+.paraReview .text{font-size:.8rem}.paraReview .ico{width:15px;height:15px}
+.promptSheet,.guidePreview{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.91rem;line-height:1.85;color:#304766;padding:17px 19px;border-radius:9px;background:#f4f7fc}
+.guidePreview{font-size:.85rem;padding:10px;margin-bottom:12px}
+.guideButtons{margin-top:16px;gap:10px}
+.settingGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.settingGrid select{min-width:0;width:100%;text-overflow:ellipsis}
+.digest h3 button.location{margin:0;white-space:normal;overflow-wrap:anywhere;text-align:left}
+@media(max-width:880px){.lens{padding:0 14px}.lensMeta{gap:8px}.lensBar{padding-top:12px}.lensButtons{gap:12px}.point{grid-template-columns:90px minmax(0,1fr)}}
+@media(max-width:540px){.lensButtons{width:100%;justify-content:space-between}.lensBar button,.kindLink,.lensMeta{font-size:.79rem}.lensBody summary span{display:block;margin:4px 0 0;font-size:.82rem}.lensBody summary{padding-bottom:11px}.point{display:block}.settingGrid{display:block}.guideButtons{gap:9px}.guideButtons .btn.sm{padding:0 9px}.chapterOpinion{font-size:.85rem}.polishLink{font-size:.85rem}.lensMeta i{display:none}.kindLink .ico{display:none}}

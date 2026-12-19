@@ -101,11 +101,12 @@ const Advisor=(()=>{
  }
  function collect(kind,id,again=false,follow=false){
   const rows=E.all(d);
-  const source=rows.map(({p,s,t},index)=>({n:index+1,c:s.name,k:s.kind,h:p.sub||'',t}));
+  const sections=new Map(d.sections.map((s,i)=>[s.id,i+1]));
+  const source=rows.map(({p,s,t,i},index)=>({n:index+1,s:sections.get(s.id),i:i+1,count:s.items.length,c:s.name,k:s.kind,h:p.sub||'',t}));
   const targets=source.filter((v,i)=>{
    const {p,s}=rows[i];
    if(kind==='one')return p.id===id;
-   if(kind==='logic'||E.done(p)||(!again&&p.ai))return false;
+   if(kind==='logic'||kind==='section'||E.done(p)||(!again&&p.ai))return false;
    if(kind==='chapter')return s.id===d.current;
    return !['refs','thanks'].includes(s.kind)&&!/^[\[［]\d+[\]］]/.test(p.raw);
   });
@@ -115,22 +116,25 @@ const Advisor=(()=>{
  function start(kind,id=''){
   if(job)return;
   if(!E.all(d).length){toast('请先录入原文',false);return}
+  if(['chapter','section'].includes(kind)&&!current().items.length){toast('请先在本章录入原文',false);return}
   if(!selected()){afterConnect={kind,id};settings();return}
   afterConnect=null;
-  const single=kind==='one',logic=kind==='logic',batch=!single&&!logic;
-  const title=single?E.place(byId(id)):kind==='chapter'?current().name:logic?'生成跨章节问题清单和中心提炼':'所有未确认正文段落';
-  const study=E.profiles[E.profile(d)];
+  const single=kind==='one',logic=kind==='logic',section=kind==='section',batch=!single&&!logic&&!section;
+  const title=single?E.place(byId(id)):kind==='chapter'||section?current().name:logic?'生成跨章节问题清单和中心提炼':'所有未确认正文段落';
+  const cfg=E.config(d),study=E.profiles[cfg.type],S=E.scholar;
+  const chapters=d.sections.filter(s=>s.items.length&&(kind==='whole'?!['refs','thanks'].includes(s.kind):s.id===d.current));
   open(K.kindNames[kind],`
-   <div class="reviewScope"><b>${esc(title)}</b><span>${esc(study.name)}</span></div>
+   <div class="reviewScope"><b>${esc(title)}</b><span>${esc(S.styles[cfg.style])} · ${esc(cfg.field)} · ${esc(study.name)}</span></div>
    <div class="aiFields"><label class="field">模型<select id="useModel">${models.map(c=>opt(c.id,identify(c),activeId)).join('')}</select></label>
    <label class="field">上下文容量<select id="aiCap">${K.limits.map(n=>opt(n,n.toLocaleString('zh-CN')+' 字符',limit)).join('')}</select></label></div>
    <div class="hint" id="hostLabel"></div>
    ${batch?'<label class="check"><input id="aiAgain" type="checkbox">包含已有 AI 建议的未确认段落</label>':''}
-   ${!logic?'<label class="check"><input id="aiFollow" type="checkbox">在现有建议稿上继续润色</label>':''}
+   ${batch?'<label class="check"><input id="aiChapters" type="checkbox" '+(kind==='chapter'?'checked':'')+'>同时生成章节分析（'+chapters.length+' 章，每章另计 1 次请求）</label>':''}
+   ${!logic&&!section?'<label class="check"><input id="aiFollow" type="checkbox">在现有建议稿上继续润色</label>':''}
    <div class="aiPlan" id="planBox"></div>
    <details class="sending"><summary>查看发送内容</summary><div id="docPreview"></div></details>
-   <label class="field">本次审阅要求（可选）<textarea id="aiGoal" rows="2" maxlength="700" placeholder="例如，核对主要终点是否前后一致，保留全部统计量"></textarea></label>
-   <div class="aiInfo">${ico('ShieldAlert',18)}<span>确认后，浏览器会直接向所选模型服务发送全部已录入段落、章节名、术语及本次要求，按服务商计费。请先移除姓名、住院号等识别信息，并确认有权提交稿件。不会自动采纳修改。</span></div>
+   <label class="field">本次审阅要求（可选）<textarea id="aiGoal" rows="2" maxlength="700" placeholder="例如，检查各段如何支撑核心论点，保留原文引语"></textarea></label>
+   <div class="aiInfo">${ico('ShieldAlert',18)}<span>确认后，浏览器会直接向所选模型服务发送全部已录入段落、学科、章节信息、术语及审阅要求，按服务商计费。请先脱敏，确认授权。请勿向公共模型提交保密资料或未经许可的未发表稿件。不会自动采纳修改。</span></div>
    <label class="check consent"><input type="checkbox" id="aiConsent">已核对发送范围，同意本次调用</label>`,
    abtn('close','','取消')+abtn('run','Sparkles','开始审阅','btn blue'),true);
   const run=dl().querySelector('[data-act="ai-run"]');
@@ -145,13 +149,19 @@ const Advisor=(()=>{
    const terms=E.protectedWords(d).filter(t=>source.some(r=>r.t.includes(t)));
    $('#docPreview').innerHTML='<div>术语　'+esc(terms.join('、')||'无自定义术语')+'</div>'+source.map(r=>'<p><b>['+r.n+'] '+esc(r.c)+' '+esc(r.h)+'</b><br>'+esc(r.t)+'</p>').join('');
    try{
-    const plan=K.plan(source,targets,cap,logic);
+    const reports=section||batch&&$('#aiChapters')?.checked?chapters:[];
+    const onlyReports=reports.length>0&&!targets.length;
+    const plan=K.plan(source,targets,cap,logic||onlyReports);
+    plan.finalCalls=(logic?1:plan.batch.length)+reports.length;
+    const relevant=new Set(targets.map(v=>v.s));
+    const guides=d.sections.filter((s,i)=>relevant.has(i+1)||reports.includes(s));
+    $('#docPreview').innerHTML='<div class="guidePreview">'+esc(S.prompt(cfg,guides.map(s=>s.kind),logic||onlyReports?'section':'review')+'\n'+study.focus+'\n'+guides.filter(s=>s.guide).map(s=>s.name+'　'+s.guide).join('\n'))+'</div>'+$('#docPreview').innerHTML;
     const n=source.reduce((sum,x)=>sum+x.t.length,0),calls=plan.mapCalls+plan.finalCalls;
-    $('#planBox').innerHTML='<b>全文 '+n.toLocaleString('zh-CN')+' 字符 · '+source.length+' 段'+(logic?'':' · 审阅 '+targets.length+' 段')+'</b><p>'+(plan.layered?'分为 '+plan.pieces.length+' 块提取全文证据，再结合相关原句审阅。':'每次请求均附上完整论文文本。')+'预计 '+(plan.layered?'最多 ':'')+calls+' 次请求，已缓存的同版本证据会复用。'+(batch?'已确认的段落不改动。'+(kind==='whole'?'参考文献和致谢仅作为上下文。':'')+'':'')+'</p>';
-    prepared={...data,kind,id,terms,profile:study,active,plan};
+    $('#planBox').innerHTML='<b>全文 '+n.toLocaleString('zh-CN')+' 字符 · '+source.length+' 段'+(logic?'':(targets.length?' · 逐段审阅 '+targets.length+' 段':'')+(reports.length?' · 分析 '+reports.length+' 章':''))+'</b><p>'+(plan.layered?'分为 '+plan.pieces.length+' 块提取全文证据，再结合相关原句审阅。':'每次请求均附上完整论文文本。')+'预计 '+(plan.layered?'最多 ':'')+calls+' 次请求，已缓存的同版本证据会复用。'+(batch?'已确认的段落不改动。'+(kind==='whole'?'参考文献和致谢仅作为上下文。':'')+'':'')+'</p>';
+    prepared={...data,kind,id,terms,cfg,profile:study,active,plan,reports};
    }catch(e){prepared=null;$('#planBox').textContent=e.message}
   }
-  dl().querySelectorAll('select,#aiAgain,#aiFollow').forEach(x=>x.onchange=show);
+  dl().querySelectorAll('select,#aiAgain,#aiFollow,#aiChapters').forEach(x=>x.onchange=show);
   $('#aiConsent').onchange=()=>{run.disabled=!prepared||!$('#aiConsent').checked};
   run.onclick=()=>{if(prepared&&$('#aiConsent').checked)launch(prepared,$('#aiGoal').value.trim())};
   show();
@@ -174,20 +184,22 @@ const Advisor=(()=>{
   });
  }
  function merge(result,data,stage){
-  if(data.kind==='logic'){
-   if(d.aiReport)d.aiArchive=[d.aiReport,...(d.aiArchive||[])].slice(0,5);
+  if(data.kind==='logic'||data.kind==='section'){
+   if(data.kind==='logic'&&d.aiReport)d.aiArchive=[d.aiReport,...(d.aiArchive||[])].slice(0,5);
    const overview=result.overview.map(x=>{
     const refs=toRefs(x.refs,data),unmatched=refs.length<x.refs.length||(!refs.length&&!x.text.includes('未报告'));
     return {...x,refs,text:x.text+(unmatched?'（尚无完整原句定位，请核对。）':'')};
    });
-   d.aiReport={...stage,overview,issues:importIssues(result.issues,data,stage)};
+   const record={...stage,overview,issues:importIssues(result.issues,data,stage,data.section?.id||'')};
+   if(data.kind==='section')data.section.analysis=record;
+   else d.aiReport=record;
    return;
   }
   for(const row of result.paragraphs){
-   const {p}=data.rows[row.n-1],raw=p.raw;
-   const caution=K.caution(raw,row.draft,data.terms);
+   const {p,s}=data.rows[row.n-1],raw=p.raw;
+   const caution=s.kind==='refs'&&raw!==row.draft?'参考文献著录内容有变化':K.caution(raw,row.draft,data.terms);
    E.saveVersion(p,'AI 审阅前');
-   p.ai={...stage,refs:toRefs(row.refs,data),issues:importIssues(row.issues,data,stage,p.id)};
+   p.ai={...stage,...(row.analysis?{analysis:row.analysis}:{}),refs:toRefs(row.refs,data),issues:importIssues(row.issues,data,stage,p.id)};
    p.draft=row.draft;p.notes=row.notes;p.status='ready';
    if(caution){
     p.ai.held=row.draft;p.draft=raw;
@@ -197,25 +209,25 @@ const Advisor=(()=>{
   }
  }
  async function launch(data,goal){
-  const {active,profile,terms,plan,source}=data;
+  const {active,terms,plan,source,reports=[],cfg=E.config(d)}=data;
   const controller=new AbortController();
   job={controller};remember(active.id);limit=plan.limit;
   try{localStorage.setItem('yanmo-ai-limit',String(limit))}catch{}
   const stamp=E.stamp(d);
-  const stage={model:identify(active),stamp,time:Date.now(),mode:plan.layered?'全文分块':'全文直读'};
-  let count=0,tokens=0,finished=0,max=plan.mapCalls+plan.finalCalls;
+  const stage={model:identify(active),stamp,time:Date.now(),mode:E.scholar.styles[cfg.style]+' · '+(plan.layered?'全文分块':'全文直读')};
+  let count=0,tokens=0,finished=0,chaptersDone=0,max=plan.mapCalls+plan.finalCalls;
   open(K.kindNames[data.kind],'<div class="aiRunning"><span class="aiSpin">'+ico('Sparkles',24)+'</span><b id="aiStep">组织全文上下文…</b><progress id="aiProgress" value="0" max="1"></progress><p id="aiCounts"></p><span>'+esc(stage.model)+' · '+stage.mode+'</span></div><p class="hint">请保持当前页面打开。已完成的批次会保存到本机。停止后，已发出的请求仍可能计费。</p>',abtn('stop','X','停止审阅'));
   const check=()=>{if(controller.signal.aborted)throw Error('已停止审阅。');if(stamp!==E.stamp(d))throw Error('当前稿件已变化，请重新发起审阅。')};
   const request=async(task,work,message)=>{
    check();progress(message,count,max,tokens);
-   const out=await api('review',{id:active.id,task,work:{study:profile.name,focus:profile.focus,...work}},controller.signal);
+   const out=await api('review',{id:active.id,task,work:{settings:cfg,...work}},controller.signal);
    check();count++;tokens+=Number(out.total)||0;progress(message,count,max,tokens);
    return out.result;
   };
   try{
    let summary=[];
    if(plan.layered){
-    const key=await K.hash(JSON.stringify([active.id,profile.name,terms,source,plan.limit,goal]));
+    const key=await K.hash(JSON.stringify([active.id,cfg,terms,source,plan.limit,goal]));
     if(summaries.has(key)){summary=summaries.get(key);max=plan.finalCalls}
     else{
      const maxChars=Math.floor(plan.factLimit*.80);
@@ -239,24 +251,37 @@ const Advisor=(()=>{
      summaries.set(key,summary);max=count+plan.finalCalls;
     }
    }
-   const batches=plan.logic?[[]]:plan.batch;
+   const save=()=>{cache=null;d.updated=Date.now();persist()};
+   const logic=data.kind==='logic';
+   const batches=logic?[[]]:plan.batch;
    for(const ns of batches){
     const context=K.context(source,ns,plan,summary);
     const targetTexts=ns.map(n=>source[n-1].t);
     const protectedTerms=terms.filter(t=>!ns.length||targetTexts.some(text=>text.includes(t)));
-    const out=await request(plan.logic?'logic':'review',{...context,protectedTerms,authorRequest:goal},plan.logic?'核查研究主线并提炼全文':'逐段审阅 · '+(finished+1)+' 至 '+(finished+ns.length)+' / '+data.targets.length+' 段');
-    merge(out,data,stage);finished+=ns.length;cache=null;d.updated=Date.now();persist();
+    const paragraphGuides=ns.map(n=>{
+     const {s,p,i}=data.rows[n-1];
+     return {n,role:E.scholar.role(s.kind)[0],task:E.scholar.assignment(s,p,i),chapterRequest:s.guide||''};
+    });
+    const out=await request(logic?'logic':'review',{...context,protectedTerms,paragraphGuides,authorRequest:goal},logic?'核查研究主线并提炼全文':'逐段审阅 · '+(finished+1)+' 至 '+(finished+ns.length)+' / '+data.targets.length+' 段');
+    merge(out,data,stage);finished+=ns.length;save();
+   }
+   for(const section of reports){
+    const number=d.sections.indexOf(section)+1;
+    const chapter={s:number,kind:section.kind,name:section.name,count:section.items.length,guide:section.guide||''};
+    const context=K.context(source,[],plan,summary,number);
+    const out=await request('section',{...context,chapter,protectedTerms:terms,authorRequest:goal},'分析章节 · '+section.name+'（'+(chaptersDone+1)+' / '+reports.length+'）');
+    merge(out,{...data,kind:'section',section},stage);chaptersDone++;save();
    }
    job=null;hide();filter='all';
-   if(plan.logic)page=data.kind==='logic'&&page==='summary'?'summary':'logic';
-   else{page='edit';d.current=data.rows[data.targets[0].n-1].s.id;persist()}
+   if(logic)page=page==='summary'?'summary':'logic';
+   else{page='edit';d.current=data.targets.length?data.rows[data.targets[0].n-1].s.id:reports[0].id;persist()}
    render(true);
-   if(!plan.logic)jump(data.rows[data.targets[0].n-1].p.id);
-   const msg=plan.logic?'AI 全文报告已生成，发现 '+d.aiReport.issues.length+' 个待核对问题':'已审阅 '+finished+' 段，建议稿等待确认';
+   if(!logic&&data.targets.length&&!reports.length)jump(data.rows[data.targets[0].n-1].p.id);
+   const msg=logic?'AI 全文报告已生成，发现 '+d.aiReport.issues.length+' 个待核对问题':[finished?'已审阅 '+finished+' 段':'',chaptersDone?'已分析 '+chaptersDone+' 章':''].filter(Boolean).join('，');
    toast(msg+(tokens?' · '+tokens.toLocaleString()+' tokens':''));
   }catch(e){
    job=null;filter='all';render();
-   const done=finished?'已保存前 '+finished+' 段，再次执行时可跳过这些段落。':'本次没有写入修改。';
+   const done=finished||chaptersDone?'已保存 '+finished+' 段和 '+chaptersDone+' 章的结果。':'本次没有写入修改。';
    open(controller.signal.aborted?'审阅已停止':'未完成本次审阅','<p class="confirm">'+esc(e.message)+'</p><div class="hint">'+done+'已完成 '+count+' 次请求。</div>',abtn('close','','关闭')+abtn('settings','Settings2','模型设置','btn blue'));
   }
  }
@@ -307,13 +332,13 @@ const Advisor=(()=>{
      summaries.clear();settings();break;
     case 'close':afterConnect=null;hide();break;
     case 'stop':job?.controller.abort();el.disabled=true;break;
-    case 'scope':menu(el,[['ai-chapter','Sparkles','AI 审阅本章'],['ai-whole','BookOpenCheck','全文逐段审阅'],['ai-logic','GitFork','全文逻辑审查与提炼'],null,['batch','SpellCheck','本地规则润色本章']]);break;
-    case 'chapter':case 'one':case 'whole':case 'logic':start(action,id);break;
+    case 'scope':menu(el,[['ai-section','ScanText','只分析本章'],['ai-chapter','Sparkles','AI 审阅本章'],['ai-whole','BookOpenCheck','全文逐段审阅'],['ai-logic','GitFork','全文逻辑审查与提炼'],null,['batch','SpellCheck','本地规则润色本章']]);break;
+    case 'section':case 'chapter':case 'one':case 'whole':case 'logic':start(action,id);break;
     case 'copyReport':copyText(d.aiReport.overview.map(x=>'【'+x.label+'】'+x.text).join('\n\n'));break;
     case 'reports':previous();break;
     case 'heldEdit':{const r=byId(id);editText(r,'draft');const area=$dlg.querySelector('textarea');area.value=r.p.ai.held;area.oninput();break}
    }
   }catch(e){if(dl().open)error(e.message);else toast(e.message,false)}
  }
- return {init,act,settingButton,drawStatus,paragraph,held,report,busy:()=>!!job};
+ return {init,act,settingButton,drawStatus,paragraph,held,report,online:true,busy:()=>!!job};
 })();

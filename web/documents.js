@@ -11,15 +11,19 @@ function restore(text){
  const notes=n=>(n||[]).map(x=>({tag:str(x.tag,40),detail:str(x.detail)}));
  const refs=a=>(Array.isArray(a)?a:[]).slice(0,5).map(v=>({id:str(v.id,90),quote:str(v.quote,200)})).filter(v=>/^[\w-]+$/.test(v.id));
  const ai=v=>!v?null:{
+  ...(v.analysis?{analysis:{role:str(v.analysis.role,160),diagnosis:str(v.analysis.diagnosis,1000),action:str(v.analysis.action,1000)}}:{}),
   model:str(v.model,230),stamp:str(v.stamp,60),time:Number(v.time)||Date.now(),mode:str(v.mode||'',80),refs:refs(v.refs),held:str(v.held||'',18000),
   issues:(v.issues||[]).slice(0,16).filter(x=>/^c[a-z0-9]+$/.test(x.id)).map(x=>({id:str(x.id,90),cat:str(x.cat,40),label:str(x.label,200),detail:str(x.detail,1600),level:x.level==='重点'?'重点':'提醒',refs:refs(x.refs)})),
   overview:(v.overview||[]).slice(0,10).map(x=>({label:str(x.label,60),text:str(x.text,1500),refs:refs(x.refs)}))
  };
  const stage=v=>({...(v.ai?{ai:ai(v.ai)}:{}),raw:str(v.raw),sub:str(v.sub||'',500),draft:str(v.draft||''),notes:notes(v.notes),status:Object.hasOwn(E.states,v.status)&&(v.draft||v.status==='kept')?v.status:'pending'});
  const paper=E.create(str(d.name,180));
+ paper.field=Object.hasOwn(E.scholar.fields,d.field)?d.field:'auto';
+ paper.specialty=str(d.specialty||'',80);paper.style=E.scholar.style(d);
  paper.demo=!!d.demo;paper.profile=Object.hasOwn(E.profiles,d.profile)?d.profile:"auto";
  paper.sections=d.sections.map(s=>({
-  id:id(s.id),kind:str(s.kind,40),name:str(s.name,120),
+  id:id(s.id),kind:str(s.kind,40),name:str(s.name,120),guide:str(s.guide||'',480),
+  ...(s.analysis?{analysis:ai(s.analysis)}:{}),
   items:s.items.map(p=>{
    const item={...stage(p),id:id(p.id),history:(p.history||[]).map(x=>({...stage(x),action:str(x.action,90),time:+x.time||Date.now()})),
    flags:(p.flags||[]).map(f=>({id:id(f.id),label:str(f.label,200),detail:str(f.detail),done:!!f.done}))};
@@ -68,56 +72,63 @@ async function wordLines(bytes){
   const style=node.getElementsByTagNameNS(w,'pStyle')[0]?.getAttributeNS(w,'val')||'';
   if(/toc|目录/i.test(style))continue;
   const text=Array.from(node.getElementsByTagNameNS(w,'t'),n=>n.textContent).join('').trim();
-  if(text)lines.push(text);
+  if(text)lines.push((/^(?:heading\s*1|标题\s*1|1)$/i.test(style)&&text.length<=110?'# ':'')+text);
  }
  return lines;
 }
 const names={讨论与展望:'discussion',总结与展望:'conclusion',总结与结论:'conclusion',结论与展望:'conclusion',引论:'intro',研究背景:'intro',研究对象及方法:'methods',研究设计与方法:'methods',资料及方法:'methods',对象和方法:'methods',方法与对象:'methods',实验材料与方法:'methods',实验方法:'methods',调查对象与方法:'methods',检索与筛选方法:'methods',病例资料:'methods',实验结果:'results',研究发现:'results',调查结果:'results',诊断结果:'results',评价结果:'results',诊疗经过与随访:'results',研究现状:'methods',研究进展:'results',争议与展望:'discussion',结果分析:'results',introduction:'intro',results:'results',methods:'methods',discussion:'discussion',conclusion:'conclusion',references:'refs',标题:'title',题目:'title',论文题目:'title',中文摘要:'zh',摘要:'zh',英文摘要:'en',abstract:'en',前言:'intro',引言:'intro',绪论:'intro',材料与方法:'methods',资料与方法:'methods',对象与方法:'methods',研究对象与方法:'methods',研究方法:'methods',方法:'methods',结果:'results',研究结果:'results',讨论:'discussion',结论:'conclusion',小结:'conclusion',总结:'conclusion',参考文献:'refs',文献综述:'review',致谢:'thanks',附录:'appendix'};
+const extraNames={title:'title',题名:'title',导论:'intro',绪言:'intro',相关工作:'review',文献回顾:'review',文献评述:'review',研究现状:'review',相关研究:'review',理论基础:'theory',理论框架:'theory',研究假设:'theory',模型构建:'methods',研究设计:'methods',实证分析:'results',实证结果:'results',结果与分析:'results',实验与分析:'results',实验与评估:'results',数据与方法:'methods',模型与算法:'methods',研究方法与数据:'methods',案例分析:'argument',讨论与分析:'discussion',结语:'conclusion',结果与讨论:'discussion',局限性:'limits',研究局限:'limits',未来工作:'limits',致谢:'thanks',background:'intro',relatedwork:'review',literaturereview:'review',theoreticalframework:'theory',methodology:'methods',materialsandmethods:'methods',dataandmethods:'methods',experimentalsetup:'methods',experiments:'results',findings:'results',evaluation:'results',resultsanddiscussion:'discussion',analysis:'argument',limitations:'limits',conclusions:'conclusion',conclusionandfuturework:'conclusion',bibliography:'refs',acknowledgements:'thanks',acknowledgments:'thanks',appendix:'appendix'};
+for(const t of Object.values(E.scholar.templates))for(const [k,v] of t)extraNames[v]=k;
+const start=/^(?:#{1,4}\s+|第[\d一二三四五六七八九十百〇零]+[章篇部]\s*|chapter\s+(?:\d+|[IVXLCDM]+)[.:：\s]+|[一二三四五六七八九十]+、\s*|\d{1,2}(?:[.．、](?!\d)\s*|\s+))/i;
 function heading(t){
- const raw=t.replace(/^#+\s*/,'').replace(/^第[\d一二三四五六七八九十]+章\s*/,'').replace(/^[一二三四五六七八九十\d]+[、.．\s]*/,'').replace(/[：:\s]/g,'').toLowerCase();
- return Object.hasOwn(names,raw)?names[raw]:/^附录[A-Za-z]/.test(t)?'appendix':'';
+ const name=t.replace(/^#+\s*/,'').replace(start,'').replace(/[：:]\s*$/,'').trim();
+ const raw=name.replace(/\s/g,'').toLowerCase();
+ if(Object.hasOwn(extraNames,raw))return extraNames[raw];
+ if(Object.hasOwn(names,raw))return names[raw];
+ if(/^(附录|appendix)\s*[\dA-Z一二三四]/i.test(name))return 'appendix';
+ if(start.test(t)&&name&&name.length<=95&&!/[。！？；?!;]$/.test(t))return E.scholar.infer(name);
+ return '';
 }
 function parse(lines,name){
- const d=E.create(name),clean=lines.map(t=>t.trim()).filter(Boolean),h=clean.map(heading);
+ const d=E.create(name),clean=lines.map(t=>t.trim()).filter(Boolean);
  if(!clean.length)throw Error('未找到可导入的正文。');
  if(clean.length>8000||clean.some(t=>t.length>100000))throw Error('请拆分较长的章节或段落后再导入。');
- const front=h.findIndex(k=>['title','zh','en','intro'].includes(k));
- const first=front>=0?front:h.findIndex(Boolean);
- let sec=d.sections[0],sub='',started=false,extra=false;
- function put(t){sec.items.push(E.para(t,sub));sub=''}
- const known=new Set();
- if(first>0){
-  const candidates=clean.slice(0,first).filter(t=>!(/声明|签名|导师|专业|授权|学号|目录|学位论文$|^学校|^中图|大学|^第|^本人|日期/.test(t))&&t.length>=5&&t.length<170);
-  const t=candidates.find(t=>/题名|题目|论文标题/.test(t))||candidates.find(t=>/研究|分析|调查|评估|评价|影响|关联|相关性|进展|机制|诊断|病例|疗效|预测|比较/.test(t))||candidates.find(t=>/[\u4e00-\u9fff]/.test(t))||candidates[0];
-  if(t)put(t);
+ const h=clean.map(heading);
+ // A leading Markdown H1 is commonly the actual paper title.
+ if(/^#\s+/.test(clean[0])&&!['title','intro','zh','en'].includes(h[0])&&h.slice(1).some(Boolean)){
+  h[0]='';clean[0]=clean[0].replace(/^#\s+/,'');
  }
- for(let i=Math.max(0,first);i<clean.length;i++){
-  const text=clean[i],kind=h[i];
-  if(/^缩\s*略\s*语\s*表$|^攻读.{0,9}学位|^个\s*人\s*简\s*历|学位论文原创性声明/.test(text)&&started)break;
-  if((!extra&&kind&&!(kind==='review'&&(!started||!d.sections.find(s=>s.kind==='refs').items.length)))||(extra&&['appendix','thanks','review'].includes(kind))){
-   if(sub)put(sub);
-   started=true;
-   if(['review','appendix','thanks'].includes(kind)){
-    extra=true;
-    sec=E.section(kind,text);d.sections.push(sec);
-   }else{
-    sec=d.sections.find(s=>s.kind===kind);
-    if(known.has(kind)&&kind!=='title'){sec=E.section(kind,text);d.sections.push(sec)}
-    if(text.length<42&&['methods','results','discussion','conclusion'].includes(kind))sec.name=text.replace(/^第[一二三四五六七八九十\d]+章\s*/,'').replace(/^[\d一二三四五六七八九十]+[、.．\s]*/,'').replace(/\s+/g,'');known.add(kind);
-   }
-   continue;
+ const known=h.some(Boolean),sections=[],title=d.sections[0];
+ let sec=title,sub='';
+ function put(t){if(!sections.includes(sec))sections.push(sec);sec.items.push(E.para(t,sub));sub=''}
+ function newSection(kind,t){
+  if(sub)put(sub);
+  sec=E.section(kind,t.replace(/^#+\s*/,'').trim().slice(0,120));sections.push(sec);
+ }
+ const first=h.findIndex(Boolean);
+ let firstLine=0;
+ if(first>1&&clean.slice(0,first).some(t=>/学位论文$|^学号|^指导教师|^院系|^学科专业|^导师[：:]/.test(t))){
+  const cover=clean.slice(0,first).filter(t=>!(/声明|签名|导师|指导教师|专业|授权|学号|目录|学位论文$|^学校|^中图|大学$|^第|^本人|日期|^院系/.test(t))&&t.length>=4&&t.length<170);
+  if(cover.length)put(cover.find(t=>/题名|题目|论文标题/.test(t))||cover[0]);
+  firstLine=first;
+ }
+ for(let i=firstLine;i<clean.length;i++){
+  const t=clean[i],kind=h[i];
+  if(kind&&!(sec.kind==='refs'&&/^\d+[.、]\s*/.test(t))){
+   newSection(kind,t);continue;
   }
-  if(first<0&&i===0&&text.length>110)sec=d.sections[3];
-  if(sec.kind==='zh'&&/^【?(?:目的|方法|结果|结论|关键词)】?[：:]/.test(text)&&/(?:[。；]|\s)【?(?:方法|结果|结论|关键词)】?[：:]/.test(text)){
-   const chunks=text.split(/(?<=[。；\s])(?=【?(?:方法|结果|结论|关键词)】?[：:])/);for(const chunk of chunks)if(chunk.trim())put(chunk.trim());continue;
+  if(sec.kind==='title'&&((sec.items.length&&(!known||sec===title))||(!known&&!i&&t.length>110))){
+   sec=d.sections[3];
   }
-  if(first<0&&i===1&&sec.kind==='title')sec=d.sections[3];
-  if(sec.kind!=='title'&&d.sections[0].items.some(p=>p.raw===text))continue;
-  if(sec.kind==='zh'&&h[i+1]==='en'&&/^[A-Za-z]/.test(text)){d.sections[2].items.push(E.para(text));continue}
-  if(!extra&&/^\d+\.\d+(\.\d+)*\s+[^\d]/.test(text)&&text.length<110){if(sub)put(sub);sub=text;continue}
-  put(text);
+  if(sec.kind==='zh'&&/^【?(?:目的|方法|结果|结论|关键词)】?[：:]/.test(t)&&/(?:[。；]|\s)【?(?:方法|结果|结论|关键词)】?[：:]/.test(t)){
+   for(const chunk of t.split(/(?<=[。；\s])(?=【?(?:方法|结果|结论|关键词)】?[：:])/))if(chunk.trim())put(chunk.trim());continue;
+  }
+  if(/^\d+\.\d+(\.\d+)*\s+[^\d]/.test(t)&&t.length<110){if(sub)put(sub);sub=t;continue}
+  put(t);
  }
  if(sub)put(sub);
+ if(known&&sections.length)d.sections=sections;
+ if(d.sections.length>300)throw Error('识别出超过 300 个章节，请检查编号或分卷导入。');
  d.current=(d.sections.find(s=>s.items.length)||d.sections[0]).id;
  if(!E.all(d).length)throw Error('只识别到目录标题，请检查正文内容。');
  return d;
@@ -157,15 +168,21 @@ function word(d,report){
  const borders=['top','left','bottom','right','insideH','insideV'].map(k=>'<w:'+k+' w:val="single" w:sz="5" w:color="D0DCEA"/>').join('');
  const start='<w:tbl><w:tblPr><w:tblW w:w="14820" w:type="dxa"/><w:tblBorders>'+borders+'</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="135" w:type="dxa"/><w:right w:w="135" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+'<w:gridCol w:w="4940"/>'.repeat(3)+'</w:tblGrid>';
  const all=E.all(d);
- let body=report?P(d.name+' · 逐段审阅记录',34,'142D5A',true)+P(E.profiles[E.profile(d)].name+' · 已确认 '+all.filter(({p})=>E.done(p)).length+' / '+all.length+' 段。未采纳的建议仅供审阅。'): '';
+ let body=report?P(d.name+' · 逐段审阅记录',34,'142D5A',true)+P(E.config(d).field+' · '+E.profiles[E.profile(d)].name+' · '+E.scholar.styles[E.scholar.style(d)]+' · 已确认 '+all.filter(({p})=>E.done(p)).length+' / '+all.length+' 段。未采纳的建议仅供审阅。'): '';
  for(const s of d.sections){
   if(!s.items.length)continue;
   if(report||s.kind!=='title')body+=H(s.name);
+  if(report&&s.analysis){
+   body+=P('章节分析 · '+s.analysis.model+(s.analysis.stamp!==E.stamp(d)?'（正文或设置已更改）':''),23,'214A86',true);
+   for(const x of s.analysis.overview)body+=P('【'+x.label+'】'+x.text+' '+x.refs.map(v=>all.find(r=>r.p.id===v.id)).filter(Boolean).map(E.place).join('、'));
+  }
   s.items.forEach((p,i)=>{
    if(p.sub)body+=P(p.sub,24,'223B62',true,true);
    if(report){
     body+=P('第 '+(i+1)+' 段   ·   '+E.states[p.status]+(p.ai?'  ·  '+p.ai.model:'')+'    '+E.len(p.raw)+' 字'+(p.draft?'  /  修改后 '+E.len(p.draft)+' 字':''),22,'3B506E',true,true);
-    body+=start+row(['原文','建议修改稿','修改理由'],true)+row([p.raw,p.draft||'待润色',p.notes.map(n=>'【'+n.tag+'】'+n.detail).join('\n')||'待润色'],false)+'</w:tbl>';
+    const a=p.ai?.analysis;
+    const insight=a?'【段落作用】'+a.role+'\n【诊断】'+a.diagnosis+'\n【改进】'+a.action+'\n':'';
+    body+=start+row(['原文','建议修改稿','修改理由'],true)+row([p.raw,p.draft||'待润色',insight+p.notes.map(n=>'【'+n.tag+'】'+n.detail).join('\n')||'待润色'],false)+'</w:tbl>';
    }else body+=s.kind==='title'?P(E.out(p),32,'142D5A',true,true):P(E.out(p),24,'111111');
   });
  }

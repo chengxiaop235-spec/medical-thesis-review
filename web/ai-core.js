@@ -35,7 +35,7 @@ const AIKit=(()=>{
  }
  const size=o=>JSON.stringify(o).length;
  const hash=async t=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t))),x=>x.toString(16).padStart(2,'0')).join('');
- const kindNames={one:'AI 审阅本段',chapter:'AI 审阅本章',whole:'全文逐段审阅',logic:'全文逻辑审查与中心提炼'};
+ const kindNames={section:'AI 章节分析',one:'AI 审阅本段',chapter:'AI 审阅本章',whole:'全文逐段审阅',logic:'全文逻辑审查与中心提炼'};
  const limits=[8000,16000,32000,64000,120000,200000];
  function units(rows,cap){
   const blocks=[];let part=[],weight=2;
@@ -95,12 +95,13 @@ const AIKit=(()=>{
    if(/^[a-z0-9_]/.test(m[0]))set.add(m[0]);else for(let j=1;j<m[0].length;j++)set.add(m[0].slice(j-1,j+1));
   }return set;
  }
- function context(rows,ns,plan,summary){
+ function context(rows,ns,plan,summary,sectionNumber){
   if(!plan.layered)return {mode:'全文原文',source:rows,targets:ns};
   const focus=rows.filter(r=>ns.includes(r.n));
   const terms=relevance(focus.map(r=>r.t).join(' '));
   const ranked=rows.filter(r=>!ns.includes(r.n)).map(r=>{
    let score={title:5000,zh:90,conclusion:86,methods:35,results:42,discussion:25,intro:18}[r.k]||0;
+   if(sectionNumber&&r.s===sectionNumber)score+=10000+(r.i===1||r.i===r.count?1000:0);
    if(ns.some(n=>Math.abs(r.n-n)===1))score+=150;
    if(/主要结局|主要结果|研究目的|入组|纳入|局限性/.test(r.t))score+=30;
    if(terms.size){let n=0;const rs=relevance(r.t);for(const a of rs)if(terms.has(a))n++;score+=230*n/Math.sqrt(Math.max(1,rs.size*terms.size))}
@@ -112,9 +113,10 @@ const AIKit=(()=>{
   for(const {r}of ranked){
    const weight=size(r)+1;if(used+weight<=plan.limit){source.push(r);used+=weight}
   }
-  if(!source.length&&ranked.length){
+  if(ranked.length&&(!source.length||(sectionNumber&&!source.some(r=>r.s===sectionNumber)))){
    // An unusually long paragraph can occupy an entire block. Keep a verifiable excerpt.
    const r=ranked[0].r;
+   if(sectionNumber){source.length=0;used=size(ctx)}
    let t=r.t.slice(0,Math.floor((plan.limit-used)*.65));
    while(t&&used+size({...r,t})+1>plan.limit)t=t.slice(0,Math.floor(t.length*.7));
    if(!t)throw Error('无法提取原文片段，请增加上下文容量。');
@@ -141,6 +143,8 @@ const AIKit=(()=>{
   const missing=locked.filter(t=>raw.split(t).length!==draft.split(t).length&&raw.includes(t));
   if(missing.length)problems.push('请核对术语 '+missing.slice(0,6).join('、'));
   if(/无统计学意义|未达(?:到)?统计学|未见显著|不显著/.test(raw)!==/无统计学意义|未达(?:到)?统计学|未见显著|不显著/.test(draft))problems.push('请核实统计推断的方向');
+  const protectedText=t=>(t.match(/\$\$[\s\S]*?\$\$|\$[^$\n]+\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\\(?:ref|cite|label|eqref)\{[^}]+\}|[“「][^”」]+[”」]|\x60[^\x60]+\x60|https?:\/\/[^\s，。]+|\b\d+\s*(?:kWh|kW|MHz|GHz|dB|km|ms|nm|MPa|kN|m²|kg|°C)\b/g)||[]).sort().join('|');
+  if(protectedText(raw)!==protectedText(draft))problems.push('公式、原文引语、单位或代码发生变化');
   return problems.join('。');
  }
  return {providers,connection,point,size,hash,kindNames,limits,plan,units,context,anchors,caution};

@@ -1,10 +1,12 @@
 "use strict";
 const Engine=(()=>{
-const chapters=[['title','标题'],['zh','中文摘要'],['en','英文摘要'],['intro','前言'],['methods','材料与方法'],['results','结果'],['discussion','讨论'],['conclusion','结论'],['refs','参考文献']];
+const S=typeof Scholar!=='undefined'?Scholar:require('./scholar.js');
+const chapters=[['title','标题'],['zh','中文摘要'],['en','英文摘要'],['intro','引言'],['methods','研究方法'],['results','结果'],['discussion','讨论'],['conclusion','结论'],['refs','参考文献']];
 const states={pending:'待润色',ready:'待确认',adopted:'已采纳',kept:'保留原文'};
 const profiles={
  auto:{name:'自动识别',focus:'按标题、摘要和方法识别研究类型，也可手动指定。'},
- general:{name:'通用医学研究',focus:'研究问题、证据链、术语、主要发现与结论范围',terms:'研究对象|纳入标准|排除标准|主要结局|随访时间'},
+ ...S.types,
+ medical:{name:'通用医学研究',focus:'研究问题、医学证据、术语、主要发现与结论范围',terms:'研究对象|纳入标准|排除标准|主要结局|随访时间'},
  observational:{name:'临床观察研究',focus:'研究人群、观察窗口、混杂因素与关联解释',match:/回顾性|前瞻性队列|病例对照|观察性研究|队列研究|cohort study/i,terms:'队列研究|病例对照研究|混杂因素|随访时间|倾向评分',checks:[
   [/纳入|入选|排除|研究对象|入组/,'研究对象的选择依据','核实人群来源及纳入、排除标准。'],
   [/混杂|校正|调整|匹配|分层|多因素|协变量/,'可能的混杂因素','如报告调整后关联，请说明变量选择和混杂因素的处理方式。'],
@@ -38,7 +40,7 @@ const profiles={
   [/检索|数据库|PubMed|Embase/i,'文献检索范围','核对数据库、检索时限以及检索策略是否完整。'],
   [/偏倚风险|质量评价|质量评估|风险评估/,'纳入研究评价','如已评价纳入研究，请写明评价工具及实际流程。'],
   [/纳入.{0,16}(?:项|篇)|研究数量|文献筛选/,'纳入研究数量','检查筛选流程和正文中最终纳入研究的数量。','results']]},
- narrative:{name:'医学文献综述',focus:'综述范围、主题组织、证据分歧与研究空白',match:/研究进展|文献综述|综述$|narrative review/i,terms:'研究进展|研究空白|临床证据|证据质量|争议',checks:[
+ narrative:{name:'文献综述',focus:'综述范围、主题组织、证据分歧与研究空白',match:/研究进展|文献综述|综述$|narrative review|literature review|a review of/i,terms:'研究进展|研究空白|文献来源|证据质量|争议',checks:[
   [/分歧|尚不|不一致|争议|仍需|局限|不足|尚缺|差异/,'证据差异与研究空白','请核实是否呈现了文献间的分歧及尚待回答的问题。','all'],
   [/\[\d|［\d|\(\d{4}\)|（\d{4}）/,'引文与观点','当前正文未识别到常见引文标记，请核查论点的来源。','all']]},
  cases:{name:'病例报告与病例系列',focus:'病例时间线、诊断依据、随访及隐私保护',match:/病例报告|病例系列|个案报告|病例分析|一例报告|case (?:report|series)/i,terms:'病史|查体|辅助检查|鉴别诊断|随访|转归|知情同意',checks:[
@@ -47,17 +49,31 @@ const profiles={
   [/随访|转归|复查|出院/,'随访与转归','核对随访时间与具体结局。','all'],
   [/知情同意|去标识|匿名|授权/,'隐私与授权','请按实际情况核实隐私保护及授权记录，勿补写未经核实的信息。','all']]}
 };
+function domain(d){
+ if(d.field&&d.field!=='auto'&&Object.hasOwn(S.fields,d.field))return d.field;
+ const rows=all(d),head=rows.filter(r=>r.s.kind==='title').map(r=>r.t).join(' '),body=rows.filter(r=>['zh','en','intro','methods'].includes(r.s.kind)).map(r=>r.t).join('\n').slice(0,4800);
+ const fromTitle=S.domain(d,head);
+ if(fromTitle!=='general')return fromTitle;
+ return S.domain(d,body||rows.map(x=>x.t).join('\n').slice(0,3500));
+}
 function profile(d){
  if(d.profile&&d.profile!=='auto'&&Object.hasOwn(profiles,d.profile))return d.profile;
- const seq=['meta','narrative','cases','qualitative','trial','diagnostic','prediction','basic','survey','observational'];
+ const f=domain(d),med=f==='medicine';
+ const seq=['meta','narrative','qualitative',...(med?['cases','trial','diagnostic','prediction','basic','survey','observational']:[]),'theory','interpretation','caseStudy','econometric','surveyStudy','methods','hypothesis','algorithmic','engineering','empirical'];
  const rows=all(d),collect=kind=>rows.filter(x=>x.s.kind===kind).map(x=>x.t).join('\n');
- for(const source of [collect('title'),collect('zh').split('\n').filter(t=>/^(目的|方法|背景)[：:]/.test(t)).join('\n'),collect('methods').slice(0,1800),collect('zh').slice(0,1200),collect('en').slice(0,1100)]){
+ for(const source of [collect('title'),collect('zh').slice(0,1200),collect('en').slice(0,1100),collect('methods').slice(0,1800),collect('intro').slice(0,700)]){
   const chosen=seq.find(k=>profiles[k].match.test(source));if(chosen)return chosen;
  }
- return 'general';
+ return ({medicine:'medical',humanities:'interpretation',law:'interpretation',math:'theory'})[f]||'general';
+}
+function config(d){
+ const field=domain(d),type=profile(d);
+ return {domain:field,field:field==='custom'?d.specialty||'其他学科':S.fields[field][0],type,study:profiles[type].name,focus:profiles[type].focus,style:S.style(d)};
 }
 function makeTemplate(d,type){
  d.profile=type;
+ const template=S.templates[type];
+ if(template){d.sections.splice(4,3,...template.map(t=>section(...t)));return d}
  const map={meta:['检索与筛选方法','评价结果','讨论'],narrative:['研究现状','研究进展','争议与展望'],qualitative:['研究对象与方法','研究发现','讨论'],cases:['病例资料','诊疗经过与随访','讨论'],diagnostic:['对象与方法','诊断结果','讨论'],survey:['调查对象与方法','调查结果','讨论'],observational:['研究对象与方法','结果','讨论'],trial:['研究对象与方法','结果','讨论']};
  if(map[type])map[type].forEach((name,i)=>d.sections[4+i].name=name);
  return d;
@@ -67,11 +83,11 @@ const glossary=[
 ];
 function termsFor(d){
  const article=all(d).map(r=>r.t).join('\n');
- const list=[...glossary],seen=new Set(list.map(([t])=>t));
+ const list=domain(d)==='medicine'?[...glossary]:[],seen=new Set(list.map(([t])=>t));
  function keep(word,desc){if(word&&word.length<=65&&!seen.has(word)){seen.add(word);list.push([word,desc])}}
  const type=profile(d);
  for(const word of profiles[type].terms.split('|'))keep(word,profiles[type].name+'术语');
- if(/肝移植|liver transplantation/i.test(article)){
+ if(domain(d)==='medicine'&&/肝移植|liver transplantation/i.test(article)){
   for(const t of ['肝移植','早期肺部感染','他克莫司','冷沉淀输注量','PLR','Δ血糖','MELD','NLR'])if(article.includes(t))keep(t,'在本稿中识别，按原文定义');
  }
  for(const m of article.matchAll(/^(?:关键词|关键字|Key\s*words)\s*[：:]\s*(.+)$/gim))m[1].split(/[;；，,、]/).map(x=>x.trim()).forEach(w=>keep(w,'作者关键词'));
@@ -91,26 +107,17 @@ const len=t=>Array.from(t.replace(/\s/g,'')).length;
 const note=(tag,detail)=>({tag,detail});
 const para=(raw='',sub='')=>({id:uid(),raw,sub,draft:'',notes:[],flags:[],history:[],status:'pending'});
 const section=(kind,name)=>({id:uid(),kind,name,items:[]});
-function create(name='医学学位论文'){
- const d={id:uid(),name,sections:chapters.map(t=>section(...t)),demo:false,profile:'auto',terms:[],checks:{},updated:Date.now()};
+function create(name='我的论文'){
+ const d={id:uid(),name,sections:chapters.map(t=>section(...t)),demo:false,profile:'auto',field:'auto',specialty:'',style:'nature',terms:[],checks:{},updated:Date.now()};
  d.current=d.sections[0].id;return d;
 }
 function saveVersion(p,action){
  const {raw,draft,sub,notes,status}=p;
  p.history.unshift({raw,draft,sub,...(p.ai?{ai:structuredClone(p.ai)}:{}),notes:structuredClone(notes),status,action,time:Date.now()});
 }
-const hints={
- title:'核对研究对象、结局及研究类型。题名中的方法需与实际用途一致。',
- zh:'核对目的、方法、结果和结论的对应关系，确认摘要中的数字与正文一致。',
- en:'核对英文术语、研究时点、主要结局及数字是否与中文摘要一致。',
- intro:'核对本段与研究问题的联系。背景陈述应有文献依据，段末应引向研究空白或目的。',
- methods:'核对研究对象、时间范围、指标定义和分析步骤，保留可复核的原始表述。',
- results:'核对分母、效应量及区间估计，避免将可能的机制写成观察结果。',
- discussion:'区分本研究观察、文献证据和可能解释，注明证据所能支持的范围。',
- conclusion:'逐一对照研究目的和主要结果，避免新增数据或扩大结论的适用范围。',
- refs:'保留文献著录信息，请对照原始来源核实作者、题名、年份和引文编号。'
-};
+const hints=Object.fromEntries(Object.entries(S.roles).map(([key,[,guide]])=>[key,guide]));
 const rules=Object.entries({
+'论证表达':'从上述的分析中可以看出|上述分析表明/我们可以看出|可见/在本文的研究当中|本文/在很大程度上来说|在很大程度上/在本文当中|本文/本文主要是对|本文主要对/从而能够|从而能/总的来看，|总体而言，/在当前阶段|目前/从这一角度来看|从这一角度看/是因为由于|是由于/在这一过程当中|在这一过程中/在此基础之上|在此基础上/相互之间的关系|相互关系/有着非常重要的作用|具有重要作用/进行了详细的分析|作了详细分析/对于这个问题|对此/具有着|具有/有必要指出的是，|需要指出，',
 '研究表述':'本研究通过采用|本研究采用/采取问卷调查的方式|采用问卷调查/采用问卷调查的方式|采用问卷调查/研究对象为来自于|研究对象来自/在本研究的研究过程中|在本研究中/患者的一般情况资料|患者的一般资料/在本次实验过程中|在本实验中/通过对文献的回顾发现，|文献回顾显示，/文献检索的时间范围为|检索时限为/纳入到本研究当中|纳入本研究/纳入到本研究中|纳入本研究/利用了|利用/在患者住院期间|患者住院期间/在住院期间，|住院期间，/进行统计学分析处理|进行统计分析/有显著性差异|存在显著差异/一致性的程度|一致性程度/有待于进一步|有待进一步/进一步深入研究探讨|进一步研究/在本次调查中|在本调查中/本次调查研究|本调查/有很多学者认为|多位学者认为/还不是很明确|尚不明确/还不十分清楚|尚不清楚/仍然是|仍是/得到了显著提高|显著提高/在实际的临床工作中|在临床实践中/睡眠质量的好坏|睡眠质量/的发生发展过程中|的发生发展中/治疗的效果|治疗效果/在一定程度上反映出|在一定程度上反映/具有非常重要的临床意义|具有重要临床意义/具有十分重要的临床意义|具有重要临床意义/没有统计学意义|无统计学意义/结果显示出，|结果显示，/通过比较发现，|比较结果显示，/在随访的过程中|随访期间/通过访谈的方式|通过访谈/对比分析两组之间的|比较两组的/患者的预后情况|患者的预后',
 '学术表达':'我们这项研究|本研究/本研究主要是为了|本研究旨在/此次研究|本研究/本次研究|本研究/我们采用了|本研究采用/我们选取了|本研究选取/我们收集了|本研究收集/我们纳入了|本研究纳入/我们发现|本研究发现/我们对|本研究对/研究结果表明，|研究结果显示，/结果发现，|结果显示，/在临床工作当中|在临床实践中/在临床上面|在临床上/已有的研究|既往研究/以前的研究|既往研究/有研究报道说|有研究报道/越来越多的研究表明|多项研究表明/比较常见|较常见/比较多见|较为多见/有着密切的关系|密切相关/有着密切关系|密切相关/有着一定的相关性|存在一定相关性/还需要进一步|仍需进一步/很重要的|重要的/越来越受到大家的关注|日益受到关注/对于患者来说，|对患者而言，',
 '精简表述':'在本研究当中|在本研究中/本研究的主要目的是为了|本研究旨在/本文的研究目的在于|本研究旨在/本研究的目的在于|本研究旨在/本研究的目的是|本研究旨在/从研究结果中可以看出，|结果显示，/通过研究发现，|研究发现，/由此可以看出，|由此可见，/本研究结果显示|本研究显示/有可能会|可能/可能会|可能/就目前而言，|目前，/目前来说，|目前，/大量的研究|大量研究/国内外相关文献报道|国内外文献报道/除此之外，|此外，/发生率比较高|发生率较高/非常常见的|常见的/十分重要的|重要的/非常重要的|重要的/极其重要的|重要的/是一个重要的|是重要的/是一个常见的|是常见的/是一种常见的|是常见的/非常的|非常/存在着相关性|存在相关性/存在着|存在/往往都会|往往会/能够有效地|可有效/可以有效地|可有效/从而使得|从而使/回顾性地分析了|回顾性分析/回顾性分析了|回顾性分析/进行了回顾性分析|进行回顾性分析/共计纳入了|共纳入/共纳入了|共纳入/总共纳入|共纳入/一共纳入|共纳入/采用了|采用/进行了分析|进行分析/进行了比较|进行比较/进行了研究|进行研究/具有一定的局限性|存在一定局限性/尚需要进一步|尚需进一步/这一研究|该研究/本研究当中|本研究中/在临床实践过程当中|在临床实践中',
@@ -129,7 +136,7 @@ function polish(raw,kind,d,locked){
  const terms=new RegExp((locked||protectedWords(d)).map(escapeRe).join('|'),'gu');
  const apply=(from,to,tag)=>{
   if(!draft.includes(from)||from===to)return;
-  const spans=Array.from(draft.matchAll(terms),m=>[m.index,m.index+m[0].length,m[0]]);
+  const spans=Array.from(draft.matchAll(/“[^”]+”|「[^」]+」|\$[^$]+\$|\\\([^]*?\\\)|\x60[^\x60]+\x60|"[^"]+"/g),m=>[m.index,m.index+m[0].length,'\u0000']).concat(Array.from(draft.matchAll(terms),m=>[m.index,m.index+m[0].length,m[0]]));
   let n=0;
   draft=draft.replaceAll(from,(_,i)=>{
    if(spans.some(([a,b,t])=>i<b&&i+from.length>a&&!(i<=a&&i+from.length>=b&&to.includes(t))))return from;
@@ -153,7 +160,8 @@ function polish(raw,kind,d,locked){
   use(/(本研究|本次研究)的(结果|数据)显示出/g,m=>'本研究'+m[2]+'显示','精简表述');
   use(/([高低])于([^。，；]{1,8}?)的水平(?=[。，；])/g,m=>m[1]+'于'+m[2]+'水平','精简表述');
  }
- for(const r of rules)apply(...r);
+ const isMedical=domain(d)==='medicine';
+ for(const r of rules)if(isMedical||!(/患者|临床|住院|治疗|手术|肝移植|病人|术后|预后/.test(r[0])))apply(...r);
  if(!['title','en'].includes(kind)&&/[\u4e00-\u9fff]$/.test(draft)&&draft.length>15&&!/^[（(]?\d+(?:\.\d+)+\s/.test(draft)&&!d.terms.includes(draft)) {
   draft+='。';tags.set('标点规范',['补全句末句号']);
  }
@@ -167,12 +175,12 @@ function polish(raw,kind,d,locked){
  const longest=raw.split(/[。！？\n]|(?<!\d)\. /).sort((a,b)=>b.length-a.length)[0];
  if(kind!=='en'&&longest.length>115&&/[，；]/.test(longest))add('句式优化','“'+longest.slice(0,15)+'…”一句约 '+len(longest)+' 字。可按研究步骤或指标拆句，保留各项数据与限定语。');
  if(kind==='intro'&&/既往研究|有研究|文献报道|研究表明/.test(raw)&&!/\[\d|［\d|\(\d{4}\)/.test(raw))add('引文核对','请在概述既往研究的位置核对引文，避免与本研究发现混淆。');
- if(kind==='title'&&len(raw)>42)add('题名结构','题名较长。可优先保留研究对象和主要结局，再判断筛选方法是否需要写入标题。');
+ if(kind==='title'&&len(raw)>42)add('题名结构','题名较长。可优先保留核心对象和论文贡献，再判断具体方法是否需要写入标题。');
  if(kind==='results'&&/可能是因为|其原因可能|这一现象可|推测可能|其机制/.test(raw))add('章节逻辑','本段含机制解释。请核对是否宜将解释移入讨论，并在结果中保留具体观察。');
  if(kind==='zh'&&/^方法/.test(raw)&&!/研究|分析|调查|实验|试验|回顾|设计|筛选|检索|访谈/.test(raw))add('摘要结构','请在摘要方法中核实研究设计、对象及主要评价指标。');
  if(kind==='discussion'&&/局限性|研究不足/.test(raw)&&!/可能|影响|偏倚|导致|限制|代表性|外推|推断/.test(raw))add('推论边界','建议说明这项局限影响哪一条结论，以及仍有哪些问题未得到回答。');
  if(kind==='conclusion'&&/推广|指导治疗|治疗依据|改善预后|证明|导致/.test(raw))add('证据强度','请对照研究设计和主要结果，核实因果、干预效果或推广用语的依据。');
- if(kind==='methods'&&/预测时点/.test(raw))add('时间顺序','请核查变量可得时间、预测时点和结局首次判定时间。');
+ if(kind==='methods'&&isMedical&&/预测时点/.test(raw))add('时间顺序','请核查变量可得时间、预测时点和结局首次判定时间。');
  if(!notes.length)add('原文保留','未检出需要自动替换的表达。'+(hints[kind]||'请结合上下文核对术语和数据。'));
  return {draft,notes};
 }
@@ -211,7 +219,7 @@ function digest(text){
  return (x>>>0).toString(36);
 }
 const place=r=>r.s.name+' · 第 '+(r.i+1)+' 段';
-const body=d=>all(d).filter(r=>!['refs','appendix','review','thanks'].includes(r.s.kind)&&! /^(图|表|附图|附表)\s*\d|^注[：:]|^关键词[：:]/i.test(r.t));
+const body=d=>all(d).filter(r=>!['refs','appendix','thanks'].includes(r.s.kind)&&! /^(图|表|附图|附表)\s*\d|^注[：:]|^关键词[：:]/i.test(r.t));
 function analyze(d){
  const rows=body(d),find=(...k)=>rows.filter(r=>k.includes(r.s.kind)),hits=[],zh=find('zh'),met=find('methods'),res=find('results'),intro=find('intro'),end=find('conclusion'),disc=find('discussion'),en=find('en'),title=find('title');
  const join=arr=>arr.map(r=>r.t).join('\n');
@@ -224,6 +232,8 @@ function analyze(d){
  }
  if(!article)return [];
  const select=(set,reg)=>set.find(r=>reg.test(r.t));
+ const clinical=domain(d)==='medicine';
+ if(clinical){
  const getSample=(set,english=false)=>{
   for(const r of set) {
    const m=english?r.t.match(/(?:included|enrolled|included a total of)\s+(\d+)\s+(?:adult )?(?:recipients|patients|participants)/i):r.t.match(/(?:纳入|入组|选取|收集|共计|共)(?:了)?[^。；，\n]{0,55}?(?<![\d.])(\d{1,6})\s*(?:例|名|人(?:参加|参与|接受))|(?:^|[。；：])(\d{1,6})\s*(?:例|名)(?:成人)?(?:受者|患者|参与者|受试者)中/);
@@ -256,6 +266,7 @@ function analyze(d){
  }
  const designs=[...zh,...met,...intro].map(r=>[r,r.t.match(/(回顾性|前瞻性)(?:队列|观察性|临床|病例对照)?(?:研究|设计)/)?.[1]]).filter(x=>x[1]);
  if(new Set(designs.map(x=>x[1])).size>1)flag('研究设计','研究设计表述不统一','同时检出回顾性和前瞻性研究设计。请区分本研究、既往研究和未来验证。',designs.map(x=>x[0]),'重点');
+ }
  const type=profile(d),cfg=profiles[type],reviewStudy=['meta','narrative'].includes(type);
  const sets={methods:met,results:res,all:rows};
  for(const [rx,label,detail,scope='methods'] of cfg.checks||[]){
@@ -266,8 +277,9 @@ function analyze(d){
  if(type==='trial'&&/随机/.test(join(met))&&!/随机数|计算机|随机序列|区组|分层随机|随机表/.test(join(met)))flag('分组方式','核实随机分配的具体方法','检测到“随机”表述，请确认随机序列的产生及分配过程是否已有说明。',[select(met,/随机/)]);
  if(type==='meta'&&/合并效应|Meta分析|荟萃分析/i.test(article)&&res.length&&!/异质性|I²|I2|I\^2/.test(join(res)))flag('合并结果','异质性结果待核对','如进行了定量合并，请对照主要结局的效应估计、置信区间及异质性报告。',[res[0]]);
  if(type==='basic'&&/直接应用于临床|临床疗效确切|可用于患者|治愈患者/.test(join(end)))flag('推论边界','结论从实验模型延伸至临床','请检查是否具备与临床应用主张相对应的人体研究证据。',[met[0],end[0]],'重点');
- const patientStudy=['trial','observational','prediction','diagnostic','survey','qualitative','cases'].includes(type);
+ const patientStudy=clinical&&['trial','observational','prediction','diagnostic','survey','qualitative','cases'].includes(type);
  if(met.length&&patientStudy&&!/伦理|知情同意|豁免|机构审查|审查委员会/.test(join(met)))flag('研究报告','伦理与知情同意说明待核对','在已录入的方法部分未识别相关表述。核对本研究适用的审查、同意或豁免记录，勿补造编号。',[met[0]]);
+ if(clinical){
  const focusTerms=[];
  function keyTerm(t){t=t?.trim().replace(/^(?:患者的|患者|术后|发生|主要结局为)/,'').replace(/[。；]$/,'');if(t&&t.length>=2&&t.length<=25&&!focusTerms.includes(t))focusTerms.push(t)}
  const stated=select(met,/主要(?:研究)?(?:结局|终点|观察指标)(?:指标)?(?:为|是|包括|：)/);
@@ -296,17 +308,18 @@ function analyze(d){
  const earliest=select(met,/(术后|入院后|治疗后).{1,6}内死亡/);
  if(point&&!/预测时点.{0,16}(?:未发生|无)|排除.{0,12}内(?:已)?(?:发生|出现)|排除预测时点前|无事件风险集/.test(join(met)))flag('时间顺序','预测时点与结局发生时间需核对','逐项核对指标可得时间、首次满足结局定义的时间和预测时点仍处于风险中的人群。',[point,select(met,/采血|检验|采集/),select(res,/记录于/)],'重点');
  if(point&&earliest)flag('研究人群','排除早期死亡与预测人群的关系','请核对排除死亡的时间窗是否晚于预测时点，并说明该条件对目标人群的影响。',[point,earliest]);
+ }
  const dual=select([...zh,...met],/(?:观察性|回顾性|横断面|病例对照|队列)/);
  const cause=select([...end,...zh.filter(r=>/^结论/.test(r.t))],/导致|使.{1,10}(?:降低|增加)|可有效改善|引起|造成|有效预防/);
  if(dual&&cause&&!/不能|无法|尚不足以|未证实/.test(cause.t))flag('因果表述','请核对因果用语与研究设计','请将相关性描述与干预效应分开，核对数据是否足以支持因果推断。',[dual,cause],'重点');
- if(zh.length&&!['narrative','cases','qualitative'].includes(type)){
+ if(clinical&&zh.length&&!['narrative','cases','qualitative'].includes(type)){
   const missing=['目的','方法','结果','结论'].filter(k=>!new RegExp(k+'[：:]').test(join(zh)));
   if(missing.length)flag('摘要结构','结构式摘要的要素待确认','未检出“'+missing.join('、')+'”小标题。按学校的摘要格式核对是否需要补齐。',[zh[0]]);
  }
- if(intro.length&&!/旨在|本研究|本课题|研究目的|拟探讨|拟分析/.test(join(intro)))flag('研究主线','前言尚未明确研究目的','建议在前言末段写明研究对象、要回答的问题和主要结局。',[intro.at(-1)]);
- if(disc.length&&!reviewStudy&&!/局限|不足|限制|尚需|仍需|有待/.test(join(disc)))flag('推论边界','讨论中未识别出研究局限','请交代可能影响结果解释的偏倚来源，以及结论可以外推到哪些人群。',[disc.at(-1)]);
+ if(intro.length&&!/旨在|本研究|本课题|本文|本章|研究问题|研究目的|拟探讨|拟分析|探讨|考察|分析|论证|this (study|paper)|we |aim|question/i.test(join(intro)))flag('研究主线','引言中的问题待明确','核对引言是否写明要回答的问题、提出问题的依据和论证路径。',[intro.at(-1)]);
+ if(disc.length&&!reviewStudy&&!/局限|不足|限制|尚需|仍需|有待|边界|适用|limitation|restrict|scope|future/i.test(join(disc)))flag('推论边界','讨论中未识别出研究局限','请说明哪些条件限制当前解释，哪些结论仍有依据。',[disc.at(-1)]);
  const over=select([...end,...disc,...zh],/充分证明|证实了?.{0,16}导致|必然导致|直接导致|彻底解决|唯一原因|明确因果|可直接用于|应广泛推广|完全避免/);
- if(over)flag('推论边界','因果或推广用语需要证据支持','请对照研究设计，区分相关性、因果效应和临床应用。核实结论是否超出数据支持范围。',[over,met[0]],'重点');
+ if(over)flag('推论边界','因果或推广用语需要证据支持','请对照研究设计，区分相关性、因果解释和实际应用。核实结论是否超出数据支持范围。',[over,met[0]],'重点');
  const outside=select([...disc,...met],/交叉验证(?:之)?外|交叉验证之外|训练折之外|全队列.{0,12}方向审查/);
  const full=select([...end,...disc,...res,...met],/全部筛选步骤|完整特征筛选|全流程验证|全部特征筛选|完整重复/);
  if(outside&&full)flag('模型验证','“完整筛选”与折外步骤需逐项核对','将方向审查、参数选择、特征筛选及回归拟合与每次重抽样实际执行的步骤逐项对照。',[outside,full,select(met,/Bootstrap重抽样/)],'重点');
@@ -326,6 +339,20 @@ function analyze(d){
   const a=rows.find(r=>r.t.includes(pair[0])),b=rows.find(r=>r.t.includes(pair[1]));
   if(a&&b)flag('术语一致性','“'+pair[0]+'”与“'+pair[1]+'”','如指代同一对象，请统一命名。引文原题和不同研究对象可保持原貌。',[a,b]);
  }
+ if(!clinical){
+  const units=[...res,...find('proof','argument','design','theory')];
+  const values=new Set(join(units).match(/\d+(?:\.\d+)?[%％]/g)||[]);
+  if(units.length)for(const x of [...zh,...en,...end]){
+   const extras=[...new Set(x.t.match(/\d+(?:\.\d+)?[%％]/g)||[])].filter(t=>![...values].some(v=>parseFloat(v)===parseFloat(t)));
+   if(extras.length)flag('数据一致性','百分比需要回查','正文证据段未直接匹配 '+extras.slice(0,6).join('、')+'。请核对图表、指标含义与舍入精度。',[x,units[0]]);
+  }
+  const review=find('review');
+  if(review.length>1&&!/分歧|然而|差异|争议|一致|尚未|不同|相比|不足|contradict|however|differ|gap|whereas/i.test(join(review)))flag('证据综合','文献之间的关系待核对','请说明各来源支持或质疑了什么，依论点组织已有研究。',[review.at(-1)]);
+  const prem=find('theory'),proof=find('proof');
+  if(type==='theory'&&proof.length&&!prem.length&&!/设|假定|条件|定义|假设|given|suppose|assum|let /i.test(join(proof)))flag('论证结构','命题的适用条件待核对','逐项确认推导依赖的定义和假设。',[proof[0]]);
+  const claim=select([...end,...disc,...zh,...en],/所有情形|毫无例外|普遍适用|唯一解释|universal(?:ly)?|in all cases|without exception/i);
+  if(claim)flag('推论边界','请核实全称断言','检查材料或证明是否覆盖所称范围，保留不能排除的例外。',[claim,units[0]]);
+ }
  const seen=new Map();
  for(const r of rows){
   const key=r.t.replace(/\s/g,'');if(key.length<40)continue;
@@ -333,7 +360,7 @@ function analyze(d){
  }
  return hits;
 }
-function stamp(d){return digest(JSON.stringify([profile(d),d.terms,d.sections.map(s=>[s.name,s.kind,s.items.map(p=>[p.id,p.sub,out(p)])])]))}
+function stamp(d){return digest(JSON.stringify([config(d),d.terms,d.sections.map(s=>[s.name,s.kind,s.guide||'',s.items.map(p=>[p.id,p.sub,out(p)])])]))}
 function fromAI(d){
  const rows=all(d),index=new Map(rows.map(r=>[r.p.id,r])),stampNow=stamp(d),hits=[];
  const add=(group,target)=>{
@@ -343,7 +370,7 @@ function fromAI(d){
    hits.push({...item,refs,quotes:item.refs,cat:'AI · '+item.cat,auto:true,ai:true,stale:group.stamp!==stampNow,done:!!d.checks[item.id]});
   }
  };
- add(d.aiReport);for(const r of rows)add(r.p.ai,r);
+ add(d.aiReport);for(const s of d.sections)add(s.analysis);for(const r of rows)add(r.p.ai,r);
  return hits;
 }
 function issues(d){
@@ -366,7 +393,17 @@ function extract(d){
   const selected=(segments.length?segments:lines).slice(0,count);
   const text=selected.join('');if(label==='模型表现'&&items.some(v=>v.text===text))return;items.push({label,ref:r,text});
  }
- get('研究目的',absPart('目的')||take(intro,/本研究|旨在|拟探讨/)||intro.at(-1)||take(eng,/^Objective/i)||abs[0]||sub('title')[0],/本研究|旨在|探讨|分析|评估|评价/);
+ get('研究目的',absPart('目的')||take(intro,/本研究|本文|旨在|拟探讨|this paper|we /i)||intro.at(-1)||take(eng,/^Objective/i)||abs[0]||eng[0]||sub('title')[0],/本研究|旨在|探讨|分析|评估|评价/);
+ if(domain(d)!=='medicine'&&!['cases','meta','qualitative'].includes(type)){
+  const theory=sub('theory','review'),evidence=sub('argument','proof','results','design'),last=sub('limits','discussion','conclusion');
+  const named={theory:['定义与前提','推导与证明'],interpretation:['概念与语境','论据与阐释'],narrative:['综述范围','分歧与综合'],algorithmic:['任务与方法','验证与性能'],engineering:['设计与约束','验证与权衡'],caseStudy:['案例与材料','案例分析'],econometric:['识别策略','估计与检验']}[type]||['方法与材料','主要发现或论点'];
+  get(named[0],absPart('方法')||met[0]||theory[0]||take(eng,/^Methods/i));
+  get(named[1],absPart('结果')||evidence[0]||take(eng,/^Results/i),null,2);
+  get('解释与讨论',disc[0]||evidence.at(-1));
+  get('结论与贡献',absPart('结论')||conc[0]||take(eng,/^Conclusion/i),null,2);
+  const limit=/局限|限制|有待|边界|尚需|仍需|适用|limitation|future|restricted|scope/i;
+  get('适用范围与局限',sub('limits')[0]||take(last,limit),limit);
+ }else{
  const shape={
   cases:['病例特点',/患者|主诉|病史/,'诊疗经过',/就诊|诊断|治疗|手术/],
   meta:['检索与筛选',/检索|数据库|筛选/,'纳入研究',/纳入.{0,20}(?:项|篇|研究)/],
@@ -384,11 +421,33 @@ function extract(d){
  if(model&&['prediction','diagnostic','general','observational'].includes(type))get('模型表现',model,/表观AUC|校正.{0,7}AUC|交叉验证.{0,3}AUC|列线图.{0,7}AUC/i,3);
  get('研究结论',absPart('结论')||conc[0]||take(eng,/^Conclusion/i)||disc[0],null,2);
  get('局限与展望',take(disc,/局限|不足之处/)||take(disc,/尚需|仍需|有待/)||take(conc,/尚需|仍需|有待/),/局限|尚需|仍需|有待|不足之处/,2);
+ }
  const words=protectedWords(d).filter(t=>t&&rows.some(r=>r.t.includes(t))).map(t=>({t,n:rows.reduce((n,r)=>n+r.t.split(t).length-1,0)})).sort((a,b)=>b.n-a.n).slice(0,15);
  return {items,words};
 }
+function academicExample(){
+ const d=makeTemplate(create('城市树冠与夏季地表温度'),'empirical');
+ d.demo=true;d.field='science';d.current=d.sections[3].id;
+ function put(index,raw,draft='',notes=[]){
+  const p=para(raw);
+  if(draft){p.seed={raw,draft,notes:notes.map(a=>note(...a))};review(p,d.sections[index],d)}
+  d.sections[index].items.push(p);return p;
+ }
+ put(0,'关于城市街区树冠覆盖与夏季地表温度关系的研究','城市街区树冠覆盖与夏季地表温度的关系',[['标题聚焦','将两个核心变量前置，保留空间尺度与季节限定。']]).status='adopted';
+ put(1,'本文比较同一城市各街区的树冠覆盖率与夏季午后地表温度。树冠覆盖率较高的街区地表温度较低。');
+ put(2,'We compared tree canopy cover and summer afternoon land surface temperature across neighbourhoods in one city.');
+ put(3,'在城市当中，树木的遮阴对于缓解夏季高温有着非常重要的作用。但是，对于不同街区来说，树冠覆盖与地表温度之间的关系还不是很明确。','树木遮阴有助于缓解城市夏季高温。然而，不同街区的树冠覆盖率与地表温度有何关系，仍需进一步研究。',[['明确问题','用具体的街区尺度和两个变量界定研究问题，删去“非常重要”等程度修饰。'],['统一术语','与方法部分一致，使用“树冠覆盖率”指代实际测量指标。']]);
+ put(3,'本研究的主要目的是为了比较同一城市不同街区的树冠覆盖率与夏季午后地表温度，从而能够为街区绿化提供参考。','本研究比较同一城市不同街区的树冠覆盖率与夏季午后地表温度，为街区绿化提供参考。',[['精简目的','删除“主要目的是为了”，由主语直接引出比较任务。'],['限定范围','保留“同一城市”和“夏季午后”，避免将观察延伸到其他地区或时段。']]);
+ put(3,'这一比较关注的是街区尺度上的差异，尚不能区分树冠遮阴和街区建筑形态的影响。');
+ put(4,'将同一城市的街区作为分析单元，比较同一时段影像中的树冠覆盖率和地表温度。');
+ put(5,'树冠覆盖率较高的街区，夏季午后的平均地表温度较低。');
+ put(6,'街区间的差异也可能与建筑密度有关。本研究仅观察一个城市，结果能否推广到其他气候区尚不明确。');
+ const conclusion=put(7,'由此可以看出，增加树冠覆盖必然导致所有城市的地表温度降低。');
+ conclusion.flags.push({id:uid(),label:'结论是否超出观察范围',detail:'研究只比较了一个城市的街区，请核查因果措辞和外推范围。',done:false});
+ return d;
+}
 function example(){
- const d=create();d.demo=true;d.current=d.sections[3].id;d.profile='survey';
+ const d=create('医学学位论文');d.demo=true;d.current=d.sections[3].id;d.profile='survey';
  function put(index,raw,draft='',notes=[],status=draft?'ready':'pending'){
   const p=para(raw);
   if(draft){
@@ -471,6 +530,6 @@ function liverExample(){
  r.flags.push({id:uid(),label:'核实统计结果',detail:'请根据原始输出写明组间差异的方向和估计值。',done:false});
  return d;
 }
-return {profiles,profile,digest,stamp,fromAI,makeTemplate,termsFor,chapters,states,glossary,uid,out,done,all,len,note,para,section,create,saveVersion,hints,protectedWords,polish,review,diff,place,analyze,issues,extract,example,liverExample,tokenRE};
+return {scholar:S,domain,config,profiles,profile,digest,stamp,fromAI,makeTemplate,termsFor,chapters,states,glossary,uid,out,done,all,len,note,para,section,create,saveVersion,hints,protectedWords,polish,review,diff,place,analyze,issues,extract,academicExample,example,liverExample,tokenRE};
 })();
 if(typeof module!=='undefined')module.exports=Engine;

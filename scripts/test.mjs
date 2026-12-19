@@ -131,3 +131,52 @@ console.log('PASS hierarchical context, source coverage, target prioritization, 
 await main('reset');
 assert.equal((await main('connections')).connections.length,0);
 await assert.rejects(main('test',{id}),/没有这个模型/);
+
+// Cross-discipline regression cases, including a paper saved before profiles
+// included an explicit field and before chapters carried their own reports.
+const S=E.scholar;
+for(const [title,field,type] of [
+ ['机器学习预测模型在电商推荐中的应用','computer','algorithmic'],
+ ['叙事视角与现代小说的文本细读','humanities','interpretation'],
+ ['企业投资与双重差分政策评估','economics','econometric'],
+ ['A theorem on compact spaces','math','theory'],
+ ['课堂互动问卷调查','education','surveyStudy'],
+ ['术后患者感染的风险预测模型','medicine','prediction'],
+ ['Law and society: a legal case study','law','caseStudy']
+]){
+ const manuscript=E.create(title);manuscript.sections[0].items.push(E.para(title));
+ const cfg=E.config(manuscript);
+ assert.equal(cfg.domain,field,title);assert.equal(cfg.type,type,title);
+ if(field!=='medicine'){
+  assert(!E.termsFor(manuscript).some(x=>x[0]==='BMI'));
+  assert(!E.extract(manuscript).items.some(x=>x.label==='主要结局'));
+  manuscript.sections[1].items=[E.para('本文讨论现有材料。')];
+  manuscript.sections[4].items=[E.para('通过比较已有材料开展研究，预测时点包含在研究范围内。')];
+  assert(!JSON.stringify(E.analyze(manuscript)).match(/伦理|患者|结局发生时间|结构式摘要/));
+ }
+}
+for(const k of Object.keys(E.profiles)){
+ const paper=E.makeTemplate(E.create(),k);
+ paper.sections[0].items.push(E.para('示例标题'));
+ for(const sec of paper.sections)assert(S.roles[sec.kind]);
+ assert.equal(E.stamp(paper),E.stamp(M.restore(M.backup(paper))));
+}
+const history=M.parse(['文本叙事与历史变迁','第一章 引言','立论。','第二章 文献综述','既有材料。','第三章 地方档案','分析史料。','第四章 案例分析','从原文出发。','结论','保留原意。'],'人文论文');
+assert.deepEqual(history.sections.map(s=>s.kind),['title','intro','review','extra','argument','conclusion']);
+assert.equal(E.all(history).length,6);
+const english=M.parse(['# Tracking seasonal temperatures','## Abstract','We examine a question.','## Introduction','We analyse a sample.','## Related Work','Prior research.','## Experimental Setup','Methods text.','## Results','Findings.','## Discussion','What changed.','## Conclusions','Limited to one city.','## References','[1] Citation.'],'English paper');
+assert.deepEqual(english.sections.map(s=>s.kind),['title','en','intro','review','methods','results','discussion','conclusion','refs']);
+assert.equal(english.sections[0].items[0].raw,'Tracking seasonal temperatures');
+const old=E.example();delete old.field;delete old.style;delete old.specialty;
+const legacy=M.restore(M.backup(old));assert.equal(legacy.profile,'survey');assert.equal(E.domain(legacy),'medicine');
+assert.equal(E.all(old).length,E.all(legacy).length);assert.equal(legacy.style,'nature');
+for(const [base,edit] of [['式 $f(x)=a$','式 $f(x)=b$'],['“原句”','“改写”'],['5 kWh','5 kW']])assert(K.caution(base,edit,[]));
+const q='“本研究的主要目的是为了比较”';assert.equal(E.polish(q,'intro',history).draft,q);
+const chapterSource=long.map((p,i)=>({...p,s:i<100?1:2,i:i<100?i+1:i-99,count:i<100?100:55}));
+const ch=K.context(chapterSource,[],K.plan(chapterSource,[],8000,true),['分块证据'],2);
+assert(ch.source.some(r=>r.s===2&&r.i===1));assert(ch.source.some(r=>r.s===2&&r.i===55));assert(K.size(ch)<=8000);
+const scarce=[{s:1,n:1,c:'Intro',k:'intro',t:'Intro'},{s:2,n:2,k:'proof',t:'引理'.repeat(6000)}];
+const rare=K.context(scarce,[],K.plan(scarce,[],8000,true),['前提与推导'],2);
+assert(rare.source.some(r=>r.s===2&&r.excerpt));assert(K.size(rare)<=8000);
+assert.equal(new Set(Object.keys(S.roles).map(k=>S.prompt(E.config(history),[k]))).size,Object.keys(S.roles).length);
+console.log('PASS fields, article types, section-specific prompts, bilingual imports, old documents, protected formulas and long chapters');

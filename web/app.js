@@ -39,7 +39,7 @@ async function load(){
   req.onupgradeneeded=()=>req.result.createObjectStore('papers',{keyPath:'id'});
   db=await request(req);docs=await request(db.transaction('papers').objectStore('papers').getAll());
  }catch{db=null;try{docs=JSON.parse(localStorage.getItem(storageKey))||[]}catch{docs=[]}}
- if(!docs.length)docs=[E.example()];
+ if(!docs.length)docs=[E.academicExample()];
  d=docs.find(x=>x.id===choices.active)||docs[0];persist();render(true);
 }
 function update(msg,top=false){
@@ -64,7 +64,7 @@ function render(top=false){
  <i class="vline"></i>
  <button class="picker" data-act="papers" title="切换或新建论文"><b>${esc(d.name)}</b>${ico('ChevronDown',16)}</button>
  ${d.demo?tag('示例稿','sample'):''}
- <button class="studyPicker" data-act="profile" title="研究类型与审阅设置">${ico('Layers3',16)}<span>${esc(E.profiles[E.profile(d)].name)}</span>${ico('ChevronDown',14)}</button>
+ <button class="studyPicker" data-act="profile" title="学科、论文类型与润色风格">${ico('Layers3',16)}<span>${esc(E.profiles[E.profile(d)].name)}</span>${ico('ChevronDown',14)}</button>
  </div>
  <div class="row actions">
  ${Advisor.settingButton()}
@@ -85,7 +85,7 @@ function render(top=false){
   const n=s.items.filter(E.done).length,full=n&&n===s.items.length;
   return `<button type="button" class="chapter ${page==='edit'&&s.id===d.current?'active':''}" data-act="section" data-id="${s.id}" title="${esc(s.name)} · 已完成 ${n} / ${s.items.length} 段">${ico(s.kind==='title'?'Type':s.kind==='refs'?'BookOpen':s.kind==='en'?'Languages':'FileText',17)}<span>${esc(s.name)}</span><small>${full?ico('CircleCheck',16):n+' / '+s.items.length}</small></button>`;
  }).join('')}</div>
- <div class="sideBottom">${button('profile','Layers3',E.profiles[E.profile(d)].name,'plain profileMobile')}${button('search','Search','搜索全文','plain searchMobile')}${button('terms','ShieldCheck','医学术语库','plain')}${button('help','CircleQuestionMark','使用说明','plain')}</div>`;
+ <div class="sideBottom">${button('profile','Layers3',E.profiles[E.profile(d)].name,'plain profileMobile')}${button('search','Search','搜索全文','plain searchMobile')}${button('terms','ShieldCheck','学术术语库','plain')}${button('help','CircleQuestionMark','使用说明','plain')}</div>`;
  $('#tabs').innerHTML=`<div class="tabset">${tabs.map(([key,icon,label])=>`<button data-act="page" data-id="${key}" class="tab ${page===key?'active':''}" ${page===key?'aria-current="page"':''}>${ico(icon,18)}<span>${label}</span>${key==='flags'&&issues?'<b>'+issues+'</b>':''}</button>`).join('')}</div><button class="searchBtn" data-act="search" aria-label="搜索全文" title="搜索全文 (Ctrl+K)">${ico('Search',18)}<span>搜索全文</span><kbd>Ctrl K</kbd></button>`;
  const y=scrollBox.scrollTop;
  $('#work').innerHTML=({edit:renderEditor,logic:renderLogic,summary:renderSummary,flags:renderFlags}[page])();
@@ -109,6 +109,7 @@ function renderEditor(){
  ${button('add','Plus','新增段落','btn white')}
  <button class="btn blue" data-act="ai-scope" aria-haspopup="menu">${ico('Sparkles')}<span>AI 审阅</span>${ico('ChevronDown',15)}</button>
  </div></div>
+ ${chapterPanel(s)}
  ${n?(filtered.length?filtered.map(r=>card(r.p,r.i)).join(''):empty('ListFilter','没有符合条件的段落','换个筛选条件，或显示本章全部段落。',button('all','','显示全部','btn white'))):empty('FilePenLine','录入'+s.name,'可一次粘贴多段原文，按换行拆分后逐段审阅。',button('add','Plus','录入原文','btn blue'))}`;
 }
 function notesHtml(notes){
@@ -128,7 +129,7 @@ function card(p,i){
  <section class="col proposed">${label('Sparkles','建议修改稿',(ready?tool('copy','Copy','复制建议修改稿',id):'')+tool('editDraft','SquarePen','编辑建议修改稿',id))}
  ${ready?'<div class="prose">'+changes+'</div>'+Advisor.held(p):'<div class="pendingText">润色后将在此显示建议修改稿。</div>'}</section>
  <section class="col reasons">${label('Lightbulb','修改理由',tool('editNotes','SquarePen','编辑修改理由',id))}
- ${Advisor.paragraph(p)}${p.notes.length?notesHtml(p.notes):'<div class="pendingText">可查看措辞、逻辑和术语调整的依据。</div>'}</section>
+ ${Advisor.paragraph(p)}${paragraphReview(p,i)}${p.notes.length?notesHtml(p.notes):'<div class="pendingText">可查看措辞、逻辑和术语调整的依据。</div>'}</section>
  </div>
  <div class="cardFoot"><div class="row footMeta">${ready?`<button class="toggle" data-act="highlight" role="switch" aria-checked="${hi}"><span class="switch"></span>高亮修改</button><i class="vline"></i>${button('polish','RefreshCcw','本地润色','',id)}`:'<span class="row">'+ico('ShieldCheck',16)+'术语保护已开启</span>'}</div>
  <div class="row decisions">${!finished?button('ai-one','Sparkles','AI 审阅本段','btn aiAction sm',id):''}${finished?button('reopen','RotateCcw','重新编辑','btn white sm',id):button('keep','','保留原文','btn white sm',id)+(ready?(p.ai?.held?button('ai-heldEdit','SquarePen','核对模型稿','btn blue sm',id):button('accept','Check','采纳修改','btn blue sm',id)):button('polish','SpellCheck','本地润色','btn white sm',id))}</div></div></article>`;
@@ -142,12 +143,13 @@ function issueHtml(x){
 }
 function renderLogic(){
  const hits=getIssues().filter(x=>x.auto),left=hits.filter(x=>!x.done);
- const path=['zh','intro','methods','results','discussion','conclusion'].map(k=>d.sections.find(s=>s.kind===k)).filter(Boolean);
+ const path=d.sections.filter(s=>!['refs','thanks','appendix'].includes(s.kind));
  return header('全文逻辑审查',left.length+' 项待核对',button('refresh','RefreshCcw','本地复查','btn white')+button('ai-logic','Sparkles','AI 全文审查','btn blue'))+Advisor.report()+
  `<section class="surface block"><div class="row split wrap"><h2>研究主线</h2>${button('profile','Layers3',E.profiles[E.profile(d)].name,'location')}</div><p class="description">本次重点核对${esc(E.profiles[E.profile(d)].focus)}。未采纳的段落按原文审查。</p>
  <div class="chain">${path.map(s=>`<button data-act="section" data-id="${s.id}">${ico(s.items.length?'CircleCheck':'CircleDashed')}<b>${esc(s.name)}</b><span>${s.items.length?s.items.length+' 段':'待录入'}</span></button>`).join('')}</div></section>
  <section class="surface block"><h2>跨章节核对</h2><p class="description">本地规则持续核对文字线索。AI 审阅后带有 AI 标记的问题会一同列出。请对照原始数据核实。</p>
  ${hits.length?[...left,...hits.filter(x=>x.done)].map(issueHtml).join(''):'<div class="notice">'+ico('Info')+'当前没有检测到问题。请继续核对研究设计和原始资料。</div>'}</section>
+ ${d.sections.some(s=>s.analysis)?'<section class="surface block"><h2>各章分析</h2>'+d.sections.filter(s=>s.analysis).map(s=>'<div class="digest"><h3>'+button('section','FileText',s.name,'location',s.id)+'</h3><div>'+esc(s.analysis.overview.at(-1)?.text||'')+(s.analysis.stamp!==E.stamp(d)?'（需更新）':'')+'</div></div>').join('')+'</section>':''}
  ${d.sections.filter(s=>s.items.length).map(s=>`<details class="surface"><summary>${esc(s.name)} <small>· ${s.items.length} 段</small></summary><div class="reading">${s.items.map((p,i)=>'<button data-act="go" data-id="'+p.id+'">第 '+(i+1)+' 段</button><p>'+esc(E.out(p))+'</p>').join('')}</div></details>`).join('')}`;
 }
 function renderSummary(){
@@ -193,21 +195,68 @@ function err(msg){const e=$dlg.querySelector('.error');if(e){e.textContent=msg;e
 function confirmAct(title,text,submit,action,danger=false){
  dialog(title,'<p class="confirm">'+esc(text)+'</p>',submit,()=>{close();action()},false,danger);
 }
-function profileBox(selected='auto',showHint=true){
+const S=E.scholar;
+function chapterPanel(s){
+ const cfg=E.config(d),a=s.analysis,n=s.items.length;
+ const focus=s.guide||S.role(s.kind)[1];
+ const issues=getIssues().filter(x=>!x.done&&x.refs.some(r=>r.s===s));
+ const mark=issues.find(x=>x.level==='重点')||issues[0];
+ const lens=mark?'<div class="firstFix">'+loc(mark.refs.find(r=>r.s===s))+'<span>'+esc(mark.label)+'。'+esc(mark.detail)+'</span></div>':'';
+ const advice=a?`<div class="chapterOpinion"><div class="analysisBy">${esc(a.model)} · ${esc(a.mode)} · ${when(a.time)}</div>
+  ${a.stamp!==E.stamp(d)?'<p class="warning">正文或审阅设置已更新，请复核本章分析。</p>':''}
+  ${a.overview.map(v=>'<div class="point"><strong>'+esc(v.label)+'</strong><div>'+esc(v.text)+'<div class="refs">'+v.refs.map(x=>byId(x.id)).filter(Boolean).map(loc).join('')+'</div></div></div>').join('')}
+  ${a.issues?.length?button('page','Flag','查看问题清单','text','flags'):''}</div>`:
+  `<div class="chapterOpinion">
+   <div class="point"><strong>本章任务</strong><div>${esc(S.role(s.kind)[1])}</div></div>
+   ${s.guide?'<div class="point"><strong>补充要求</strong><div>'+esc(s.guide)+'</div></div>':''}
+   <div class="point"><strong>论文类型</strong><div>${esc(cfg.study)} · ${esc(cfg.focus)}</div></div>
+   <div class="point"><strong>本地核对</strong><div>${n?'本章 '+n+' 段，'+s.items.filter(E.done).length+' 段已确认，'+issues.length+' 条关联问题待核对。':'录入正文后，可按段查看核对建议。'}${lens}</div></div>
+  </div>`;
+ return `<section class="lens surface" aria-label="章节审阅">
+  <div class="lensBar"><div class="lensMeta">${button('profile','Sparkles',S.styles[cfg.style],'polishLink','','学科与润色风格')}<span>${esc(cfg.field)}</span><i></i>${button('renameSection','Layers3',S.role(s.kind)[0],'kindLink','','设置本章类型与补充要求')}</div>
+  <div class="lensButtons">${button('guides','BookOpen','查看提示词','text')}${Advisor.online&&n?button('ai-section','ScanText',a?'重新分析本章':'AI 分析本章','btn white sm'):''}</div></div>
+  <details class="lensBody" ${a?'open':''}><summary>${a?'章节分析':'本章重点'} <span>${esc(a?a.overview[0]?.text||s.name:focus)}</span></summary>${advice}</details>
+ </section>`;
+}
+function paragraphReview(p,i){
+ const s=current(),a=p.ai?.analysis||S.diagnostic(s,p,i);
+ return `<details class="paraReview" ${p.ai?.analysis?'open':''}><summary>${p.ai?.analysis?'段落分析':'本段核对'} <small>${esc(a.role)}</small></summary><div><p>${esc(a.diagnosis)}</p><p><b>改进建议</b> ${esc(a.action)}</p>${button('guides','BookOpen','查看本段提示词','text',p.id)}</div></details>`;
+}
+function guideDialog(id=''){
+ const r=byId(id),s=r?.s||current(),cfg=E.config(d);
+ const sentence=S.prompt(cfg,[s.kind],r?'review':'section')+'\n\n论文类型 · '+cfg.study+'　'+cfg.focus+'\n学科 · '+cfg.field+'\n章节 · '+s.name+(s.guide?'\n作者补充要求 · '+s.guide:'')+(r?'\n第 '+(r.i+1)+' 段 · '+S.assignment(s,r.p,r.i):'\n章节分析 · 分别说明本章作用、论证与衔接、优先改进。请结合具体段落给出修改次序。');
+ dialog(S.styles[cfg.style]+' · '+(r?'本段提示词':'本章提示词'),note('按当前学科、类型与章节生成。这里只展示写作指引，不包含模型接口的格式指令。Nature Polish 是内置的学术润色风格，不代表期刊官方要求。')+
+ '<div class="promptSheet">'+esc(sentence)+'</div><div class="row wrap guideButtons">'+button('copyPrompt','Copy','复制提示词','btn blue sm')+button('profile','Settings2','审阅设置','btn white sm')+button('renameSection','Layers3','章节要求','btn white sm')+'</div>','',null,true);
+}
+function options(list,value){
+ return Object.entries(list).map(([k,v])=>'<option value="'+esc(k)+'" '+(k===value?'selected':'')+'>'+esc(Array.isArray(v)?v[0]:v.name||v)+'</option>').join('');
+}
+function profileBox(selected='auto',showHint=true,source={}){
  const k=Object.hasOwn(E.profiles,selected)?selected:'auto';
- return '<label class="field">研究类型<select name="profile" id="profileChoice">'+Object.entries(E.profiles).map(([v,x])=>'<option value="'+v+'" '+(v===k?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>'+(showHint?'<div class="hint" id="profileHint">'+esc(E.profiles[k].focus)+'</div>':'');
+ return `<div class="settingGrid"><label class="field">学科领域<select name="field" id="fieldChoice">${options(S.fields,source.field||'auto')}</select></label>
+ <label class="field">论文类型<select name="profile" id="profileChoice">${options(E.profiles,k)}</select></label></div>
+ <div id="specialtyBox" ${source.field==='custom'?'':'hidden'}><label class="field">自定义学科<input name="specialty" id="specialtyChoice" maxlength="80" placeholder="例如，景观考古学" value="${esc(source.specialty||'')}"></label></div>
+ ${showHint?'<div class="hint" id="profileHint">'+esc(E.profiles[k].focus)+'</div>':''}
+ <label class="field">润色风格<select name="style" id="styleChoice">${options(S.styles,S.style(source))}</select></label>
+ <div class="hint">Nature Polish 先检查论证和证据，再润色句子。基础校润侧重语法与措辞。两种风格都保留原文语言。</div>`;
+}
+function applySettings(paper,data){
+ const field=data.get('field')||'auto',custom=data.get('specialty')?.trim()||'';
+ if(field==='custom'&&!custom)throw Error('请输入自定义学科名称。');
+ paper.profile=data.get('profile')||'auto';paper.style=data.get('style')||'nature';paper.field=field;paper.specialty=field==='custom'?custom:'';
+ return paper;
 }
 function changeProfile(){
- const key=E.profile(d);
- dialog('研究类型',profileBox(d.profile)+
- '<div class="notice">'+ico('ListChecks')+'<div>当前采用「'+esc(E.profiles[key].name)+'」<br>'+esc(E.profiles[key].focus)+'</div></div>'+
- note('切换后会更新全文逻辑审查、中心内容和术语库。原有章节、原文、修改稿和历史版本都会保留。'),'应用设置',data=>{
-  d.profile=data.get('profile');close();update('已应用'+E.profiles[E.profile(d)].name+'审阅设置');
- });
+ const cfg=E.config(d);
+ dialog('学科与审阅设置',profileBox(d.profile,true,d)+
+ '<div class="notice">'+ico('ListChecks')+'<div>当前采用「'+esc(cfg.field)+' · '+esc(cfg.study)+'」<br>'+esc(cfg.focus)+'</div></div>'+
+ note('更改设置会更新提示词、逻辑审查和术语库。现有章节、原文和修改历史都会保留。章节类型可在章名旁单独调整。'),'应用设置',data=>{
+  applySettings(d,data);close();update('已应用'+E.profiles[E.profile(d)].name+'审阅设置');
+ },true);
 }
 function paperDialog(){
  dialog('我的论文',`<div class="listBox">${docs.map(x=>`<div class="docLine"><button class="docItem" data-act="choose" data-id="${x.id}" type="button">${ico(x.id===d.id?'CircleCheck':'FileText',21)}<div><strong>${esc(x.name)} ${x.demo?tag('示例稿','sample'):''}</strong><small>${E.all(x).length} 段 · ${when(x.updated)}</small></div></button>${tool('rename','Pencil','重命名',x.id)}${tool('deletePaper','Trash2','删除论文',x.id)}</div>`).join('')}</div>
- <div class="row wrap">${button('new','Plus','新建论文','btn blue')}${button('import','Upload','导入论文','btn white')}${docs.some(p=>p.demo&&p.name==='医学学位论文')?'':button('sample','BookOpen','医学示例','btn white')}${docs.some(p=>p.demo&&p.name==='肝移植学位论文')?'':button('liverSample','BookOpen','肝移植示例','btn white')}</div>`+note('每篇论文独立保存于当前浏览器，清除网站数据前请先导出备份。'));
+ <div class="row wrap">${button('new','Plus','新建论文','btn blue')}${button('import','Upload','导入论文','btn white')}${docs.some(p=>p.demo&&p.name==='城市树冠与夏季地表温度')?'':button('academicSample','BookOpen','通用示例','btn white')}${docs.some(p=>p.demo&&p.name==='医学学位论文')?'':button('sample','BookOpen','医学示例','btn white')}${docs.some(p=>p.demo&&p.name==='肝移植学位论文')?'':button('liverSample','BookOpen','肝移植示例','btn white')}</div>`+note('每篇论文独立保存于当前浏览器，清除网站数据前请先导出备份。'));
 }
 function addText(){
  const s=current();
@@ -217,8 +266,9 @@ function addText(){
   const sec=sectionById(data.get('section')),lines=data.get('split')?data.get('raw').split(/\r?\n+/):[data.get('raw')];
   const ps=lines.map(t=>t.trim()).filter(Boolean).map(t=>E.para(t));if(!ps.length)return err('请先输入原文。');
   if(ps.length>800)return err('单次最多添加 800 段。');
+  sec.items.push(...ps);
   if(data.get('review')){const vocab=E.protectedWords(d);ps.forEach(p=>E.review(p,sec,d,vocab))}
-  sec.items.push(...ps);page='edit';filter='all';d.current=sec.id;close();update('已添加 '+ps.length+' 段');jump(ps[0].id);
+  page='edit';filter='all';d.current=sec.id;close();update('已添加 '+ps.length+' 段');jump(ps[0].id);
  },true)
 }
 function selectSection(id){
@@ -278,7 +328,7 @@ function flagDialog(id='',item=null){
  dialog(item?'编辑问题':'标记问题',
  (id?note(E.place(r)+' · '+r.t.slice(0,40)+(r.t.length>40?'…':'')):'<label class="field">关联段落<select name="target">'+rows.map(a=>'<option value="'+a.p.id+'" '+(a.p===r.p?'selected':'')+'>'+esc(E.place(a)+' · '+a.t.slice(0,25))+'</option>').join('')+'</select></label>')+
  (!item&&records?'<div class="listBox">'+records+'</div>':'')+
- field('问题标题','label',item?.label||'','例如，核实观察窗口')+area('补充说明（可选）','detail',item?.detail||'','添加核对依据或修改建议',4,false)+(item?button('removeFlag','Trash2','删除标记','dangerText',item.id):''),
+ field('问题标题','label',item?.label||'','例如，核实论点与引文的对应关系')+area('补充说明（可选）','detail',item?.detail||'','添加核对依据或修改建议',4,false)+(item?button('removeFlag','Trash2','删除标记','dangerText',item.id):''),
  item?'保存修改':'添加标记',data=>{
   const label=data.get('label').trim(),detail=data.get('detail').trim();if(!label)return err('请输入问题标题。');
   const p=byId(data.get('target')||r.p.id).p;
@@ -307,7 +357,7 @@ function find(value=''){
 }
 function termDialog(){
  const text=E.all(d).map(r=>r.t).join('\n');
- dialog('医学术语库',note('自动润色保留医学术语、数字和统计符号。手动修改时会提示核对变动。')+
+ dialog('学术术语库',note('核对专业术语、变量和缩写，保护数字、引文和公式。手动修改时会提示核对变动。')+
  area('自定义保护词','terms',d.terms.join('、'),'输入需要保留的词语，用顿号或换行分隔',3,false)+
  '<div class="termsList">'+[['术语与缩写','含义或来源','出现次数'],...E.termsFor(d).map(([t,x])=>[t,x,text.split(t).length-1])].map(a=>'<div>'+a.map(v=>'<span>'+esc(v)+'</span>').join('')+'</div>').join('')+'</div>','保存设置',data=>{
   const terms=[...new Set(data.get('terms').split(/[，,、；;\n]/).map(t=>t.trim()).filter(Boolean))];
@@ -323,8 +373,8 @@ function importDialog(){
  <div id="pasteArea">${area('也可以粘贴全文','full','','标题、摘要、前言等章节名称单独成行…',5,false)}</div>
  ${profileBox('auto',false)}${note('导入会新建独立论文。Word 提取正文段落和常见标题，不含表格、图片、公式或版式。原文件保持不变。')}`,'确认导入',data=>{
   if(!imported&&!data.get('full')?.trim())return err('请选择文件或粘贴正文。');
-  const paper=imported||M.parse(data.get('full').split(/[\r\n]+/),'导入的论文');if(!imported&&paper.sections[0].items[0])paper.name=paper.sections[0].items[0].raw.slice(0,50);
-  paper.profile=data.get('profile');selectPaper(paper);toast('已导入 '+E.all(paper).length+' 个段落');
+  const paper=imported||M.parse(data.get('full').split(/[\r\n]+/),'导入的论文');if(!imported&&paper.sections[0].kind==='title'&&paper.sections[0].items[0])paper.name=paper.sections[0].items[0].raw.slice(0,50);
+  applySettings(paper,data);selectPaper(paper);toast('已导入 '+E.all(paper).length+' 个段落');
  },true);
  const file=$('#file'),zone=$('.drop'),submit=$dlg.querySelector('[type=submit]');
  let requestId=0;
@@ -333,7 +383,7 @@ function importDialog(){
   imported=null;submit.disabled=true;$('#importState').textContent='正在读取文件…';$dlg.querySelector('.error').hidden=true;
   try{
    const doc=await M.readFile(f);if(id!==requestId||!file.isConnected)return;
-   imported=doc;$('#profileChoice').value=doc.profile||'auto';$('#pasteArea').hidden=true;
+   imported=doc;if(/\.json$/i.test(f.name)){$('#profileChoice').value=doc.profile||'auto';$('#fieldChoice').value=doc.field||'auto';$('#styleChoice').value=S.style(doc);$('#specialtyChoice').value=doc.specialty||'';$('#specialtyBox').hidden=doc.field!=='custom'}$('#pasteArea').hidden=true;
    $('#importState').innerHTML='<div class="notice">'+ico('CircleCheck')+'<div><b>'+esc(doc.name)+'</b><br>'+doc.sections.filter(s=>s.items.length).length+' 个章节 · '+E.all(doc).length+' 段</div></div>'+note(doc.sections.filter(s=>s.items.length).map(s=>s.name+' '+s.items.length).join('　'));
   }catch(e){if(!file.isConnected)return;$('#importState').textContent='';$('#pasteArea').hidden=false;err(e.message)}
   finally{submit.disabled=false;file.value=''}
@@ -347,10 +397,10 @@ async function copyText(t){
 function help(){
  dialog('使用说明',`<div class="guide">
  <h3>从自己的论文开始</h3><p>点击顶部论文名称新建或切换论文，也可以导入 Word、文本或 JSON 备份。示例稿仅展示操作，内容不作为研究依据。</p>
- <h3>选择研究类型</h3><p>新建或导入时可指定研究类型，或根据题名、摘要和方法自动识别。随后可在顶部或目录下方调整。本稿中的关键词与常用缩写会加入术语库，请核对同一缩写在不同学科中的定义。录入前请去除可识别个人的信息。</p><h3>逐段润色</h3><p>选择章节，点击“新增段落”粘贴原文。新录入段落默认按本地语体和术语规则生成建议。导入长文后，可逐段或整章润色。三栏右上角均可编辑。</p>
+ <h3>选择学科与论文类型</h3><p>新建或导入时可指定学科与论文类型，也可自动识别。点击章名旁的菜单可以调整章节类型和本章要求。随后可在顶部或目录下方调整。本稿中的关键词与常用缩写会加入术语库，请核对同一缩写在不同学科中的定义。录入前请去除可识别个人的信息。</p><h3>Nature Polish</h3><p>点击「查看提示词」核对本章的写作指引，展开段落中的核对栏可查看本段要求。这是一套学术编辑风格，投稿请以目标期刊的要求为准。</p><h3>逐段润色</h3><p>选择章节，点击“新增段落”粘贴原文。新录入段落默认按本地语体和术语规则生成建议。导入长文后，可逐段或整章润色。三栏右上角均可编辑。</p>
  <h3>确认与回退</h3><p>“采纳修改”使用建议稿，“保留原文”沿用原始文字。两者都记入进度。修改后可在历史记录中恢复旧版本，未确认的建议不进入正文稿。</p>
- <h3>AI 全文审阅</h3><p>在模型设置中选择服务商，输入模型 ID 和密钥，测试成功后即可使用，刷新或关闭页面时将清除密钥。整章或全文操作会跳过已确认段落，默认也跳过已生成 AI 建议的段落。AI 逻辑审查会同时生成中心提炼。长文分块时先提炼各块证据，再结合相关原句审阅。每次开始前请确认材料已脱敏并检查模型调用成本。</p>
- <h3>审查范围</h3><p>全文逻辑审查按文字线索核对章节、术语、数字及时间顺序，中心内容提炼摘取关键原句。规则无法验证原始数据、引文真实性或医学推断，需由作者核实。</p>
+ <h3>AI 全文审阅</h3><p>在模型设置中选择服务商，输入模型 ID 和密钥，测试成功后即可使用，刷新或关闭页面时将清除密钥。“AI 分析本章”只提供章节诊断。整章审阅可同时分析章节和各段，全文批量审阅可勾选附加章节报告。批量润色会跳过已确认段落，默认也跳过已生成 AI 建议的段落。AI 逻辑审查会同时生成中心提炼。长文分块时先提炼各块证据，再结合相关原句审阅。每次开始前请确认材料已脱敏并检查模型调用成本。</p>
+ <h3>审查范围</h3><p>全文逻辑审查按文字线索核对章节、术语、数字及时间顺序，中心内容提炼摘取关键原句。规则无法验证原始数据、引文真实性或专业推论，需由作者核实。</p>
  <h3>保存与备份</h3><p>稿件、问题和审阅结果保存在当前浏览器。同一浏览器配置下的其他使用者可能看见这些稿件，请避免使用公用电脑。AI 审阅前请对稿件脱敏。确认后，浏览器向所选模型接口直接提交全文上下文，服务商的数据处理和计费规则以对应条款为准。密钥仅在当前页面使用，不写入稿件或备份。跨设备、清理缓存或更换浏览器前，请导出 JSON 备份。Word 导出用于审阅正文，不保留原文档版式与图表。</p></div>`);
 }
 function handle(act,id,el){
@@ -365,14 +415,17 @@ function handle(act,id,el){
  case 'close':close();break;
  case 'papers':paperDialog();break;
  case 'choose':selectPaper(paper);break;
+ case 'guides':guideDialog(id);break;
+ case 'copyPrompt':copyText($('.promptSheet').textContent);break;
+ case 'academicSample':selectPaper(E.academicExample());break;
  case 'sample':selectPaper(E.example());break;
  case 'liverSample':selectPaper(E.liverExample());break;
  case 'profile':changeProfile();break;
  case 'new':case 'rename':{
-  dialog(paper?'重命名论文':'新建论文',field('论文名称','name',paper?.name||'医学学位论文','',180)+(paper?'':profileBox()+note('新建时按研究类型生成章节目录，后续可自行增删。')),paper?'保存':'创建论文',data=>{
+  dialog(paper?'重命名论文':'新建论文',field('论文名称','name',paper?.name||'我的论文','',180)+(paper?'':profileBox()+note('新建时按论文类型生成章节目录，后续可自行增删。')),paper?'保存':'创建论文',data=>{
    const t=data.get('name').trim();if(!t)return err('请输入论文名称。');
    if(paper){paper.name=t;if(paper!==d&&db)db.transaction('papers','readwrite').objectStore('papers').put(paper);close();update('名称已更新')}
-   else selectPaper(E.makeTemplate(E.create(t),data.get('profile')));
+   else selectPaper(E.makeTemplate(applySettings(E.create(t),data),data.get('profile')));
   });$dlg.querySelector('input').select();break;
  }
  case 'deletePaper':confirmAct('删除论文','确认删除“'+paper.name+'”及全部版本和标记？该操作无法撤销，建议先导出备份。','删除论文',()=>{
@@ -380,7 +433,7 @@ function handle(act,id,el){
  },true);break;
  case 'section':d.current=id;page='edit';filter='all';close();persist();render(true);break;
  case 'page':page=id;filter='all';flagsFilter='open';render(true);break;
- case 'chapterOptions':menu(el,[['renameSection','Pencil','重命名章节'],['newSection','Plus','新增章节'],d.sections.indexOf(s)>0?['upSec','ChevronUp','章节上移']:null,d.sections.indexOf(s)<d.sections.length-1?['downSec','ChevronDown','章节下移']:null,['removeSec','Trash2','删除本章','','dangerText']].filter(Boolean));break;
+ case 'chapterOptions':menu(el,[['renameSection','Pencil','章节名称与审阅要求'],['newSection','Plus','新增章节'],d.sections.indexOf(s)>0?['upSec','ChevronUp','章节上移']:null,d.sections.indexOf(s)<d.sections.length-1?['downSec','ChevronDown','章节下移']:null,['removeSec','Trash2','删除本章','','dangerText']].filter(Boolean));break;
  case 'upSec':case 'downSec':{const i=d.sections.indexOf(s);d.sections.splice(i,1);d.sections.splice(i+(act==='upSec'?-1:1),0,s);update('章节顺序已更新');break}
  case 'removeSec':if(d.sections.length<=1)return toast('请至少保留一个章节',false);
   confirmAct('删除本章','删除“'+s.name+'”和其中的 '+s.items.length+' 个段落？请先备份需要保留的记录。','删除章节',()=>{
@@ -388,12 +441,16 @@ function handle(act,id,el){
   },true);break;
  case 'newSection':case 'renameSection':{
   const isNew=act==='newSection';
-  dialog(isNew?'新增章节':'重命名章节',field('章节名称','name',isNew?'':s.name,'例如，文献综述')+(isNew?'<label class="field">插入位置<select name="pos">'+d.sections.map((v,i)=>'<option value="'+(i+1)+'" '+(v===s?'selected':'')+'>'+esc(v.name)+' 之后</option>').join('')+'</select></label>':''),'保存',data=>{
+  dialog(isNew?'新增章节':'章节名称与审阅要求',field('章节名称','name',isNew?'':s.name,'例如，文献综述')+
+   '<label class="field">章节类型<select name="kind" id="roleChoice"><option value="auto">按章名匹配</option>'+options(S.roles,isNew?'auto':s.kind)+'</select></label>'+
+   '<div class="hint" id="roleHint">'+esc(isNew?'识别不到时，按自定义章节分析。':S.role(s.kind)[1])+'</div>'+
+   '<label class="field">本章补充要求（可选）<textarea rows="3" name="guide" maxlength="480" placeholder="例如，检查每段是否有原文出处，重点看第二节的反例。">'+esc(isNew?'':s.guide||'')+'</textarea></label>'+
+   (isNew?'<label class="field">插入位置<select name="pos">'+d.sections.map((v,i)=>'<option value="'+(i+1)+'" '+(v===s?'selected':'')+'>'+esc(v.name)+' 之后</option>').join('')+'</select></label>':''),'保存',data=>{
    const t=data.get('name').trim();if(!t)return err('请输入章节名称。');
+   const kind=data.get('kind')==='auto'?S.infer(t):data.get('kind'),guide=data.get('guide').trim();
    if(isNew){
-    const kind=E.chapters.find(v=>v[1]===t)?.[0]||(/综述/.test(t)?'review':/附录/.test(t)?'appendix':'extra');
-    const sect=E.section(kind,t);d.sections.splice(Number(data.get('pos')),0,sect);d.current=sect.id;
-   }else s.name=t;
+    const sect=E.section(kind,t);sect.guide=guide;d.sections.splice(Number(data.get('pos')),0,sect);d.current=sect.id;
+   }else Object.assign(s,{name:t,kind,guide});
    close();page='edit';filter='all';update('章节已保存',true);
   });break
  }
@@ -472,7 +529,10 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){closeMenu();document.body.classList.remove('openSide')}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$dlg.open&&!$('#aiDlg').open){e.preventDefault();find()}
 });
-$dlg.addEventListener('change',e=>{if(e.target.id==='profileChoice'&&$('#profileHint'))$('#profileHint').textContent=E.profiles[e.target.value].focus});
+$dlg.addEventListener('change',e=>{
+ if(e.target.id==='fieldChoice')$('#specialtyBox').hidden=e.target.value!=='custom';
+ if(e.target.id==='roleChoice')$('#roleHint').textContent=e.target.value==='auto'?'按章名匹配，识别不到时使用自定义章节。':S.role(e.target.value)[1];
+ if(e.target.id==='profileChoice'&&$('#profileHint'))$('#profileHint').textContent=E.profiles[e.target.value].focus});
 $dlg.addEventListener('submit',e=>{e.preventDefault();try{actionForForm?.(new FormData(e.target))}catch(ex){err(ex.message)}});
 $dlg.addEventListener('click',e=>{if(e.target===$dlg){const r=$dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}});
 scrollBox.addEventListener('scroll',closeMenu,{passive:true});
