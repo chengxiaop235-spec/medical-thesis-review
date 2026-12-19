@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ufH6jLDf+E4sojtl3zioJAHr92yPabyhnuWkAYUSdiE=' 'sha256-+6BdvYrDAxDvUfKB/ZX/dukJvJyJcHn5EOh2by5b9c8=' 'sha256-Evh37MidxJ8Syldho4H6ululjMo0EtKTr8EtE5wXwD0=' 'sha256-JWPpHwB79oucFmujLJ2B2F0cicH/Ny+VJKMm+Pvx32g=' 'sha256-yRTAKW5NhA1fH896lbfFHLtEetuMGAC2g/cFMKPx/Iw=' 'sha256-7xfGFF2+2r1Pr7o5SkS5dPy2suqkebLZJwlqq8956zw='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ufH6jLDf+E4sojtl3zioJAHr92yPabyhnuWkAYUSdiE=' 'sha256-+6BdvYrDAxDvUfKB/ZX/dukJvJyJcHn5EOh2by5b9c8=' 'sha256-Evh37MidxJ8Syldho4H6ululjMo0EtKTr8EtE5wXwD0=' 'sha256-JWPpHwB79oucFmujLJ2B2F0cicH/Ny+VJKMm+Pvx32g=' 'sha256-yRTAKW5NhA1fH896lbfFHLtEetuMGAC2g/cFMKPx/Iw=' 'sha256-NCvX0n87BrHThw3MhxTuu70+95/iCImT0YKy4ECZ/+w='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffffff">
@@ -43,9 +43,15 @@ button:disabled{cursor:not-allowed;opacity:.5}
 .vline{height:19px;width:1px;background:var(--line);flex:none;display:block}
 .topbar{height:var(--top);width:100%;border-bottom:1px solid var(--line);padding:0 var(--gutter) 0 26px;background:white;position:relative;z-index:5;gap:16px}
 .identity{min-width:0;gap:14px}
-.brand{gap:10px;font-size:1.42rem;font-weight:750;letter-spacing:1.8px;color:#13203b;flex:none}
+.brand{view-transition-name:yanmo-brand;text-decoration:none;gap:10px;font-size:1.42rem;font-weight:750;letter-spacing:1.8px;color:#13203b;flex:none}
 .brand img{display:block;width:37px;height:37px}
 .brand strong{font-weight:750}
+a.brand:hover{color:var(--blue)}
+a.brand:focus-visible{outline:3px solid var(--blue);outline-offset:4px;border-radius:6px}
+@media(prefers-reduced-motion:no-preference){
+ @view-transition{navigation:auto}
+ ::view-transition-group(root){animation-duration:.24s}
+}
 .identity .vline{height:24px;margin:0 6px 0 5px;background:#dce2ec}
 .picker{font-size:1.03rem;gap:10px;min-width:0;flex-shrink:1}
 .picker b{max-width:36vw;overflow:hidden;text-overflow:ellipsis;font-weight:600}
@@ -1535,13 +1541,18 @@ function toast(msg,ok=true,undo=false){
  t.innerHTML=ico(ok?'CircleCheck':'CircleAlert')+esc(msg)+(undo?button('undoDelete','','撤销','text'): '');
  t.hidden=false;msgTimer=setTimeout(()=>t.hidden=true,undo?8500:2900);
 }
+function brand(){
+ const logo='<img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MiA0MiI+CiA8ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImIiIHgyPSIuOTUiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjNTQ4N2ZmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMTY0OWRiIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CiA8cmVjdCB4PSIxIiB5PSIxIiB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHJ4PSIxMSIgZmlsbD0idXJsKCNiKSIvPgogPGcgZmlsbD0iI2ZmZiI+PHBhdGggZD0iTTguMiAxMC44YzMuNS4xIDcuOCAxIDExLjYgMy45djE3LjFjLTMuNS0yLjctOC0zLjgtMTEuNi00LjF6Ii8+CiA8cGF0aCBkPSJNMjIgMTQuN2MyLjMtMi41IDYuOC00LjYgMTEuOS00LjhMMjIgMjQuM3oiLz4KIDxwYXRoIGQ9Im0yMiAyNy42IDExLjktMTQuMXY2LjZsLTExLjkgMTB6IiBvcGFjaXR5PSIuODIiLz4KIDxwYXRoIGQ9Im0yMy4yIDMxLjYgMTAuNy04Ljd2NC44Yy0zLjkuMy03LjQgMS41LTEwLjcgMy45eiIgb3BhY2l0eT0iLjU0Ii8+PC9nPjwvc3ZnPgo=" alt="" width="36" height="36"><strong>研墨</strong>';
+ const web=typeof location!=='undefined'&&/^https?:$/.test(location.protocol);
+ return web?'<a class="brand" href="./" aria-label="返回研墨首页" title="返回首页">'+logo+'</a>':'<div class="brand">'+logo+'</div>';
+}
 function render(top=false){
  const rows=E.all(d),total=rows.length,done=rows.filter(r=>E.done(r.p)).length,percent=total?Math.round(done*100/total):0;
  const issues=getIssues().filter(f=>!f.done).length;
  $('#top').innerHTML=`
  <div class="row identity">
  ${tool('side','Menu','论文目录','','mobile')}
- <div class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MiA0MiI+CiA8ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImIiIHgyPSIuOTUiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjNTQ4N2ZmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMTY0OWRiIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CiA8cmVjdCB4PSIxIiB5PSIxIiB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHJ4PSIxMSIgZmlsbD0idXJsKCNiKSIvPgogPGcgZmlsbD0iI2ZmZiI+PHBhdGggZD0iTTguMiAxMC44YzMuNS4xIDcuOCAxIDExLjYgMy45djE3LjFjLTMuNS0yLjctOC0zLjgtMTEuNi00LjF6Ii8+CiA8cGF0aCBkPSJNMjIgMTQuN2MyLjMtMi41IDYuOC00LjYgMTEuOS00LjhMMjIgMjQuM3oiLz4KIDxwYXRoIGQ9Im0yMiAyNy42IDExLjktMTQuMXY2LjZsLTExLjkgMTB6IiBvcGFjaXR5PSIuODIiLz4KIDxwYXRoIGQ9Im0yMy4yIDMxLjYgMTAuNy04Ljd2NC44Yy0zLjkuMy03LjQgMS41LTEwLjcgMy45eiIgb3BhY2l0eT0iLjU0Ii8+PC9nPjwvc3ZnPgo=" alt="" width="36" height="36"><strong>研墨</strong></div>
+ ${brand()}
  <i class="vline"></i>
  <button class="picker" data-act="papers" title="切换或新建论文"><b>${esc(d.name)}</b>${ico('ChevronDown',16)}</button>
  ${d.demo?tag('示例稿','sample'):''}

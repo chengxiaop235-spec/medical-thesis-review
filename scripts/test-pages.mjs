@@ -10,6 +10,18 @@ assert.equal(scripts.length,6);
 assert(local.includes("connect-src 'none'")&&!local.includes('fetch('));
 assert(!local.includes('API 密钥'));
 assert(home.includes('href="./local.html"')&&home.includes('href="./review.html"'));
+assert(home.includes('class="entry" href="./review.html"')&&home.includes('src="./ink-book.webp"'));
+assert(!home.includes('<script')&&!home.includes('fetch('));
+assert.equal(readFileSync('docs/ink-book.webp').subarray(8,12).toString(),'WEBP');
+for(const [,anchor] of home.matchAll(/href="#([^"]+)"/g))assert(home.includes('id="'+anchor+'"'));
+for(const key of ['review','local']){
+ assert(home.includes('href="./'+key+'.html" download='));
+}
+for(let n=0;n<4;n++){
+ assert(home.includes('for="demo'+n+'"')&&home.includes('id="demo'+n+'"'));
+ assert(home.includes('id="example'+n+'"')&&home.includes('#demo'+n+':checked~.paper .e'+n));
+}
+console.log('PASS homepage artwork, anchors, entry, downloads and four subject previews');
 const noop=()=>{},elements={},store={};
 const state=createContext({
  document:{addEventListener:noop,querySelector:s=>(elements[s]??={innerHTML:'',classList:{remove:noop,toggle:noop},addEventListener:noop,scrollIntoView:noop}),body:{classList:{remove:noop}}},
@@ -20,6 +32,10 @@ const state=createContext({
 const run=src=>new Script(src,{filename:'LocalEdition.js'}).runInContext(state);
 for(const src of scripts)await run(src);
 assert(elements['#work'].innerHTML.includes('本章润色'));
+assert(!elements['#top'].innerHTML.includes('href="./"'),'downloaded edition has no website navigation');
+state.location={protocol:'https:'};
+run('render(true)');
+assert(elements['#top'].innerHTML.includes('class="brand" href="./"'));
 assert(elements['#top'].innerHTML.includes('AI 直连版'));
 for(const [tab,expected]of [['logic','跨章节核对'],['summary','中心内容提炼'],['flags','问题清单'],['edit','建议修改稿']]){
  run('page="'+tab+'";render(true)');
@@ -49,6 +65,9 @@ const onlineContext=createContext({
 const go=s=>new Script(s,{filename:'DirectEdition.js'}).runInContext(onlineContext);
 for(const [,s]of online.matchAll(/<script>([\s\S]*?)<\/script>/gi))await go(s);
 assert(nodes['#work'].innerHTML.includes('AI 审阅本段'));
+onlineContext.location={protocol:'https:',origin:'https://yanmo-med.pages.dev'};
+go('render(true)');
+assert(nodes['#top'].innerHTML.includes('class="brand" href="./"'));
 assert.equal(calls.length,0);
 const secret=randomBytes(24).toString('hex');
 onlineContext.synthetic=secret;

@@ -4,6 +4,8 @@
 
 适用于学位论文、期刊论文、课程论文和研究综述。按章检查论证，再逐段对照原文、建议修改稿和修改理由。支持中英文稿件、章节自定义、修订历史、问题跟踪、全文逻辑审查、中心内容提炼及 Word 导出。
 
+公开分享时建议使用[研墨首页](https://yanmo-med.pages.dev/)。首页介绍四项主要功能，提供不同学科的三栏示例、使用指南和下载。点击「进入审阅室」打开已有工作区，在线版可点击左上角的「研墨」返回首页。原有审阅室直达链接继续可用。
+
 ## 多学科与 Nature Polish
 
 - 在「学科与审阅设置」中选择学科、论文类型与润色风格。支持自然科学、数学、工程、计算机、经济管理、教育心理、社会科学、人文艺术、法学、医学及跨学科研究。未列出的方向可以手动填写。自动识别依据稿件中的词语，跨领域稿件建议手动核对。
@@ -46,7 +48,7 @@ node scripts/preview.mjs
 本地预览地址为 [127.0.0.1](http://127.0.0.1:8825/)。测试模拟模型响应，不需要真实密钥。预览时主动测试连接或发起审阅会访问真实服务。
 
 - `web/scholar.js` 定义学科、论文类型、章节任务和写作提示词。`web/` 还包含编辑器、文稿处理、审阅逻辑和模型适配器。构建脚本将代码、样式、图标和许可打包到 `docs/review.html` 和 `docs/local.html`。
-- `docs/index.html` 是共用主页。`docs/_headers` 配置 Cloudflare 响应头。仅发布 `docs/` 目录，发布时无需配置模型密钥、数据库或后端。
+- `docs/index.html` 是共用主页，配图为 `docs/ink-book.webp`。`docs/_headers` 配置 Cloudflare 响应头。仅发布 `docs/` 目录，发布时无需配置模型密钥、数据库或后端。
 - GitHub Pages 从 `main` 分支的 `/docs` 发布。Cloudflare Pages 主站使用直接上传，更新后需另行从仓库根目录运行 `wrangler pages deploy docs --project-name yanmo-med --branch main`。自托管时请改为自己的项目和站点地址。
 
 图标使用 [Lucide](https://lucide.dev/)，许可见 [lucide-license.txt](web/lucide-license.txt)。

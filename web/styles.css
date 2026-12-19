@@ -32,9 +32,15 @@ button:disabled{cursor:not-allowed;opacity:.5}
 .vline{height:19px;width:1px;background:var(--line);flex:none;display:block}
 .topbar{height:var(--top);width:100%;border-bottom:1px solid var(--line);padding:0 var(--gutter) 0 26px;background:white;position:relative;z-index:5;gap:16px}
 .identity{min-width:0;gap:14px}
-.brand{gap:10px;font-size:1.42rem;font-weight:750;letter-spacing:1.8px;color:#13203b;flex:none}
+.brand{view-transition-name:yanmo-brand;text-decoration:none;gap:10px;font-size:1.42rem;font-weight:750;letter-spacing:1.8px;color:#13203b;flex:none}
 .brand img{display:block;width:37px;height:37px}
 .brand strong{font-weight:750}
+a.brand:hover{color:var(--blue)}
+a.brand:focus-visible{outline:3px solid var(--blue);outline-offset:4px;border-radius:6px}
+@media(prefers-reduced-motion:no-preference){
+ @view-transition{navigation:auto}
+ ::view-transition-group(root){animation-duration:.24s}
+}
 .identity .vline{height:24px;margin:0 6px 0 5px;background:#dce2ec}
 .picker{font-size:1.03rem;gap:10px;min-width:0;flex-shrink:1}
 .picker b{max-width:36vw;overflow:hidden;text-overflow:ellipsis;font-weight:600}

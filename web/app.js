@@ -54,13 +54,18 @@ function toast(msg,ok=true,undo=false){
  t.innerHTML=ico(ok?'CircleCheck':'CircleAlert')+esc(msg)+(undo?button('undoDelete','','撤销','text'): '');
  t.hidden=false;msgTimer=setTimeout(()=>t.hidden=true,undo?8500:2900);
 }
+function brand(){
+ const logo='<img src="mark.svg" alt="" width="36" height="36"><strong>研墨</strong>';
+ const web=typeof location!=='undefined'&&/^https?:$/.test(location.protocol);
+ return web?'<a class="brand" href="./" aria-label="返回研墨首页" title="返回首页">'+logo+'</a>':'<div class="brand">'+logo+'</div>';
+}
 function render(top=false){
  const rows=E.all(d),total=rows.length,done=rows.filter(r=>E.done(r.p)).length,percent=total?Math.round(done*100/total):0;
  const issues=getIssues().filter(f=>!f.done).length;
  $('#top').innerHTML=`
  <div class="row identity">
  ${tool('side','Menu','论文目录','','mobile')}
- <div class="brand"><img src="mark.svg" alt="" width="36" height="36"><strong>研墨</strong></div>
+ ${brand()}
  <i class="vline"></i>
  <button class="picker" data-act="papers" title="切换或新建论文"><b>${esc(d.name)}</b>${ico('ChevronDown',16)}</button>
  ${d.demo?tag('示例稿','sample'):''}

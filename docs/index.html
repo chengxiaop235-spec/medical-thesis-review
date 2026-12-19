@@ -3,79 +3,319 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f5f8fd">
+<meta name="theme-color" content="#ffffff">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="研墨学术论文审阅室。逐段对照原文、建议修改稿和修改理由，检查全文逻辑，跟踪问题与修改进度。浏览器可直连国内模型，也可只做本地审阅。">
+<meta name="description" content="研墨学术论文审阅室。多学科中英文论文逐章分析、逐段润色、全文逻辑审查与修订跟踪。内置 Nature Polish，支持 DeepSeek、通义千问等模型和纯本地审阅。">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
-<link rel="icon" href="./mark.svg">
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
 <title>研墨 · 学术论文审阅室</title>
 <style>
-*{box-sizing:border-box}body{margin:0;color:#172d4b;font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(ellipse 65% 48% at 87% 18%,#e5efff99,transparent),linear-gradient(#f7faff 0%,#f4f7fc 95%);min-height:100vh}
-header,main,footer{max-width:1150px;width:89%;margin:auto}a{text-decoration:none;color:inherit}a:hover{color:#1955cf}a:focus-visible{outline:3px solid #7eabff;outline-offset:5px}header,.brand,.row,.editorHead,.source,footer{display:flex;align-items:center}header,footer,.editorHead{justify-content:space-between}header{height:86px;border-bottom:1px solid #dce4f0}.brand{font-size:23px;gap:10px;font-weight:750;letter-spacing:.08em}.brand img{width:37px;height:37px}header nav{display:flex;gap:28px;font-size:14px;color:#47617e}.source{gap:6px}svg{flex:none;vertical-align:middle}main{padding:clamp(46px,7.5vh,95px) 0 45px}.lead{margin-bottom:45px;display:flex;align-items:flex-end;justify-content:space-between;gap:30px}.kicker{font-weight:650;color:#275ecf;font-size:14px;letter-spacing:.16em;display:flex;gap:11px;align-items:center}.kicker:before{content:"";height:2px;width:24px;background:#4278e5}h1{letter-spacing:-.045em;font-size:clamp(32px,4vw,52px);line-height:1.28;margin:13px 0 16px;font-weight:720;color:#132b4d}.lead p{margin:0;color:#576e88;max-width:610px;line-height:1.95}.choices{min-width:252px;display:grid;gap:10px}.cta{display:flex;gap:15px;align-items:center;justify-content:space-between;background:white;color:#223b5f;font-weight:600;border:1px solid #cdd9eb;border-radius:11px;height:54px;padding:0 19px;box-shadow:0 3px 5px #16469e06;transition:background .15s}.cta:hover{background:#f5f8ff}.primary{color:white;background:#245ddb;border-color:#245ddb;box-shadow:0 6px 15px #295fde29}.primary:hover{background:#164dce;color:white}.cta svg{width:20px}.editor{border-radius:19px;overflow:hidden;border:1px solid #d9e3f1;background:white;box-shadow:0 18px 44px -18px #35517926}.editorHead{padding:17px 26px;background:#fcfdff;border-bottom:1px solid #e2eaf4;gap:16px}.row{gap:13px}.editorHead strong{font-size:16px}.muted,footer,.eyebrow{color:#667d99;font-size:14px}.badge{font-size:13px;color:#2962c5;background:#eaf1ff;border-radius:5px;padding:2px 8px}.cols{display:grid;grid-template-columns:1fr 1fr 1fr}.col{padding:25px 27px 27px}.col+.col{border-left:1px solid #e0e8f3}.col:nth-child(2){background:#f7fbff}.col h2{margin:0 0 14px;font-size:15px;color:#546883;display:flex;align-items:center;gap:10px}.col h2:before{display:block;content:"";background:#8a9ab0;width:4px;height:15px;border-radius:3px}.col:nth-child(2) h2:before{background:#3070f1}.col:nth-child(3) h2:before{background:#24957c}.col p{margin:0;line-height:2.02;font-size:17px}.col:last-child p{font-size:15px;line-height:1.9;color:#39516a}.col p+p{margin-top:10px}.col b{color:#197a68;font-weight:620;margin-right:9px}mark{color:#174ea6;background:#dfeeff;padding:2px 0;border-radius:3px}.note{display:grid;grid-template-columns:1fr 1fr;gap:44px;padding:34px 6px 5px}.note h2{font-size:16px;letter-spacing:.03em;margin:0 0 6px}.note p{color:#546b86;font-size:14px;margin:0;line-height:1.85}.note a{color:#255ed0;white-space:nowrap}footer{gap:25px;padding:20px 0 28px;border-top:1px solid #dbe4f0;font-size:13px}
-@media(max-width:950px){.lead{display:block;margin-bottom:28px}.choices{display:flex;margin-top:25px}.cta{width:224px}.col{padding:20px}.col p{font-size:16px}.note{gap:26px}}@media(max-width:720px){header,main,footer{width:91%}header{height:66px}header nav{gap:15px;font-size:13px}.brand{font-size:20px;gap:6px}.brand img{width:31px;height:31px}main{padding:36px 0 26px}.lead p{font-size:15px}.cols,.note{grid-template-columns:1fr}.col+.col{border-left:0;border-top:1px solid #e2eaf4}.col,.editorHead{padding:15px 18px}.col h2{margin-bottom:8px}.col p{line-height:1.85}.note{padding:24px 1px 5px;gap:18px}.cta{font-size:14px;padding:0 12px;gap:4px;height:49px}.choices{gap:9px}.editorHead .muted{font-size:12px}.row{gap:7px}.editorHead strong{font-size:14px}footer{display:block}h1{font-size:clamp(26px,7.3vw,37px)}.cta svg{width:16px}}@media(max-width:360px){header nav a:first-child{display:none}.choices{display:grid}.cta{width:100%}}
-.editor{position:relative}.switcher{position:absolute;width:1px;height:1px;opacity:0}.example{display:none}.demoBar,.samples{display:flex;align-items:center}.demoBar{padding:0 25px;justify-content:space-between;border-bottom:1px solid #e3eaf6}.samples{gap:28px}.samples label{padding:14px 0 11px;font-size:15px;font-weight:550;color:#63758e;cursor:pointer;border-bottom:3px solid transparent}.demoNote{color:#71839a;font-size:13px}.samples label:hover{color:#275ecf}
-#demo0:checked~.e0{display:block}#demo0:checked~.demoBar [for="demo0"]{border-color:#336add;color:#215acd}#demo0:focus-visible~.demoBar [for="demo0"]{outline:2px solid #2973ea;outline-offset:-2px}
-#demo1:checked~.e1{display:block}#demo1:checked~.demoBar [for="demo1"]{border-color:#336add;color:#215acd}#demo1:focus-visible~.demoBar [for="demo1"]{outline:2px solid #2973ea;outline-offset:-2px}
-#demo2:checked~.e2{display:block}#demo2:checked~.demoBar [for="demo2"]{border-color:#336add;color:#215acd}#demo2:focus-visible~.demoBar [for="demo2"]{outline:2px solid #2973ea;outline-offset:-2px}
-#demo3:checked~.e3{display:block}#demo3:checked~.demoBar [for="demo3"]{border-color:#336add;color:#215acd}#demo3:focus-visible~.demoBar [for="demo3"]{outline:2px solid #2973ea;outline-offset:-2px}
-@media(max-width:620px){.demoBar{padding:0 16px}.samples{width:100%;justify-content:space-between;gap:6px}.demoNote{display:none}.samples label{font-size:14px}}
+*{box-sizing:border-box}
+:root{
+ --ink:#132748;--accent:#255dd9;--muted:#516682;--hair:#dce6f2;--light:#f3f7ff;
+ --sans:"Inter","Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+ --serif:"Songti SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun",serif;
+ font-family:var(--sans);background:#fff;color:var(--ink);scroll-padding-top:24px;-webkit-font-smoothing:antialiased;
+}
+body,h1,h2,h3,h4,p,figure,ul,fieldset{margin:0}
+body{line-height:1.7}
+a{color:inherit;text-decoration:none}
+a:hover{color:var(--accent)}
+a:focus-visible,summary:focus-visible{outline:3px solid #3576db;outline-offset:5px;border-radius:6px}
+svg{flex:none;display:block}
+.wrap{width:min(86%,1216px);margin-inline:auto}
+.row,.masthead,.brand,.wordmark,nav,.entry,.eyebrow,.chip,.feature-head,.examples-title,.paper-head,.doc-name,.col h4,footer,.download-link{display:flex;align-items:center}
+.skip,.switcher,.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip:focus{z-index:10;top:8px;left:8px;background:#fff;clip-path:none;width:auto;height:auto;padding:12px}
+header{border-bottom:1px solid #e6ecf5;background:white}
+.masthead{min-height:78px;justify-content:space-between;gap:18px}
+.brand{gap:18px;flex:none}
+.wordmark{gap:10px;font-size:24px;font-weight:750;letter-spacing:.07em;color:#13203b;view-transition-name:yanmo-brand}
+.brand-caption{font-size:15px;color:#50617b;padding-left:18px;border-left:1px solid #d4deed;line-height:1.25;letter-spacing:.05em}
+nav{gap:clamp(24px,3.05vw,48px);font-size:15px;font-weight:550;color:#364a66}
+nav a:not(.download-link){position:relative;padding:8px 0}
+nav a:not(.download-link)::after{content:"";position:absolute;inset:auto 0 1px;height:2px;background:currentColor;transform:scaleX(0);transition:transform .18s ease}
+nav a:hover::after{transform:scaleX(1)}
+.download-link{gap:8px;justify-content:center;border:1px solid #cad9f0;background:#f9fbff;border-radius:10px;font-size:14px;min-height:40px;padding:0 17px;color:#254575}
+.download-link:hover{background:#edf4ff;border-color:#a9c5f4}
+.intro{position:relative;isolation:isolate}
+.intro::before{content:"";position:absolute;inset:0 0 90px;z-index:-1;background:linear-gradient(112deg,#f9fbff 0%,#fff 50%,#f5f9ff 100%)}
+.hero{display:grid;grid-template-columns:46fr 54fr;align-items:center;min-height:clamp(520px,40.5vw,604px);padding:clamp(40px,3.85vw,62px) 0 clamp(44px,4.2vw,68px)}
+.pitch{position:relative;z-index:1}
+.eyebrow{color:#245bd3;gap:9px;font-size:15px;font-weight:600;letter-spacing:.015em;margin-bottom:19px}
+.eyebrow::after{content:"";width:42px;height:1px;margin-left:5px;background:linear-gradient(90deg,#83a7ed,#c9dcfa)}
+h1{font:800 clamp(51px,4.72vw,72px)/1.29 var(--serif);letter-spacing:.018em;color:#11284c;white-space:nowrap}
+h1 .blue{color:#235bd3}
+.ink{position:relative;display:inline-block}
+.swash{position:absolute;left:-2%;bottom:-.09em;width:106%;height:.17em;color:#6f9bff;transform:rotate(-1deg)}
+.pitch p{text-wrap:balance;margin:24px 0 29px;max-width:26em;color:#475e7e;font-size:clamp(16px,1.24vw,18px);line-height:1.95;letter-spacing:.01em}
+.actions{gap:30px}
+.entry{background:#265fde;color:#fff;padding:0 26px;justify-content:center;min-height:56px;border-radius:11px;gap:20px;font-size:17px;letter-spacing:.025em;font-weight:600;box-shadow:0 7px 15px #255fe32e,inset 0 1px 0 #6894f7;transition:background .18s,transform .18s,box-shadow .18s}
+.entry:hover{color:#fff;background:#174fcf;box-shadow:0 10px 20px #255fe338;transform:translateY(-2px)}
+.entry svg,.explore svg{transition:transform .18s}
+.entry:hover svg{transform:translateX(3px)}
+.explore{gap:7px;color:#3e5574;font-size:15px;font-weight:550;min-height:48px}
+.explore:hover svg{transform:translateY(3px)}
+.art{width:105%;justify-self:center;mix-blend-mode:multiply;pointer-events:none}
+.art img{display:block;width:100%;height:auto}
+.features{background:white;border:1px solid var(--hair);border-radius:20px;padding:34px 12px 32px;box-shadow:0 14px 40px -18px #244a8a28,0 3px 9px #244a8a04}
+.feature-list{padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,1fr)}
+.feature-list li{position:relative;padding-inline:clamp(22px,2.2vw,35px)}
+.feature-list li+li::before{content:"";position:absolute;left:0;top:6px;bottom:4px;width:1px;background:var(--hair)}
+.feature-head{gap:13px}
+.symbol{display:grid;place-items:center;border-radius:12px;width:44px;height:44px;flex:none;color:#245edc;background:#edf4ff}
+.feature-list h3{font-size:19px;line-height:1.45;font-weight:650;letter-spacing:.015em}
+.feature-list p{text-wrap:balance;margin-top:13px;font-size:15px;color:var(--muted);line-height:1.85}
+.examples{margin:clamp(66px,6vw,96px) auto 84px;position:relative;min-inline-size:0;border:0;padding:0}
+.examples-title{justify-content:space-between;margin-bottom:24px;gap:20px}
+.section-name{font:750 clamp(28px,2.3vw,36px)/1.45 var(--serif);letter-spacing:.02em}
+.examples-title p{margin-top:6px;color:var(--muted);font-size:15px}
+.samples{background:#f0f4fa;border-radius:11px;gap:3px;padding:4px;flex:none}
+.samples label{padding:8px clamp(15px,1.5vw,23px);border:1px solid transparent;color:#566882;line-height:1.55;border-radius:8px;cursor:pointer;font-size:15px;font-weight:550;transition:color .15s}
+.samples label:hover{color:#1b55bf}
+.paper{border:1px solid #d5e2f3;border-radius:16px;overflow:hidden;box-shadow:0 10px 35px -17px #26457825}
+.example{display:none}
+#demo0:checked~.paper .e0{display:block}
+#demo0:checked~.examples-title [for="demo0"]{background:white;color:#1f55c7;border-color:#dce5f4;box-shadow:0 2px 4px #2141730e}
+#demo0:focus-visible~.examples-title [for="demo0"]{outline:3px solid #3576db;outline-offset:1px}
+#demo1:checked~.paper .e1{display:block}
+#demo1:checked~.examples-title [for="demo1"]{background:white;color:#1f55c7;border-color:#dce5f4;box-shadow:0 2px 4px #2141730e}
+#demo1:focus-visible~.examples-title [for="demo1"]{outline:3px solid #3576db;outline-offset:1px}
+#demo2:checked~.paper .e2{display:block}
+#demo2:checked~.examples-title [for="demo2"]{background:white;color:#1f55c7;border-color:#dce5f4;box-shadow:0 2px 4px #2141730e}
+#demo2:focus-visible~.examples-title [for="demo2"]{outline:3px solid #3576db;outline-offset:1px}
+#demo3:checked~.paper .e3{display:block}
+#demo3:checked~.examples-title [for="demo3"]{background:white;color:#1f55c7;border-color:#dce5f4;box-shadow:0 2px 4px #2141730e}
+#demo3:focus-visible~.examples-title [for="demo3"]{outline:3px solid #3576db;outline-offset:1px}
+.paper-head{padding:16px 26px;background:#f7faff;border-bottom:1px solid var(--hair);gap:12px;justify-content:space-between}
+.doc-name{gap:12px;font-weight:650}
+.doc-name span{border-left:1px solid #c9d6e7;line-height:1.25;font-size:14px;padding-left:12px;color:var(--muted);font-weight:400}
+.doc-name svg{color:#3265ce}
+.chip{gap:7px;border-radius:6px;font-size:13px;color:#235ac1;background:#e9f1ff;padding:3px 10px;font-weight:550}
+.cols{display:grid;grid-template-columns:1fr 1fr 1fr}
+.col{padding:26px 28px 30px;min-height:242px}
+.col+.col{border-left:1px solid var(--hair)}
+.col:nth-child(2){background:#f6faff}
+.col h4{color:#425878;gap:9px;margin-bottom:16px;font-size:16px}
+.col:nth-child(2) h4{color:#205ad4}
+.col:nth-child(3) h4{color:#167363}
+.col p{line-height:1.92;color:#223850;font-size:16px}
+.col:last-child p{font-size:15px;color:#42556f}
+.col:last-child p+p{margin-top:12px}
+.col:last-child b{font-weight:600;color:#14695b;margin-right:8px}
+mark{background:#daeaff;color:#1549a0;border-radius:3px;padding-block:2px}
+.guides{background:#f6f9fe;border-top:1px solid #e7eef8;border-bottom:1px solid #e1eaf6}
+.info{display:grid;grid-template-columns:1.15fr 1fr;column-gap:clamp(45px,8vw,124px);padding:65px 0 73px}
+.questions{margin-top:16px}
+details{border-bottom:1px solid #d7e2f0}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;padding:16px 0;font-size:16px;color:#213856;font-weight:550}
+summary::-webkit-details-marker{display:none}
+summary svg{color:#4b6383;transition:transform .2s}
+details[open] summary svg{transform:rotate(180deg)}
+summary:hover,details[open] summary{color:#1e57cd}
+details p,.option p{font-size:15px;line-height:1.9;color:var(--muted)}
+details p{padding:0 20px 18px 0}
+.in-text{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+.option{display:grid;grid-template-columns:auto 1fr;gap:16px;margin-top:28px}
+.option .symbol{border:1px solid #d9e5f4;background:#fff}
+.option h3{font-weight:600;font-size:17px}
+.option p{margin:4px 0 9px}
+.option a{display:inline-flex;align-items:center;gap:7px;font-size:15px;color:#1f59ce;font-weight:550}
+.option a:hover{text-decoration:underline;text-underline-offset:4px}
+.version-links{column-gap:24px;row-gap:4px;flex-wrap:wrap}
+footer{min-height:86px;justify-content:space-between;gap:15px;font-size:14px;color:#536782}
+footer .row{gap:10px}
+footer .sites{gap:26px}
+footer a{display:inline-flex;align-items:center;gap:6px}
+@media(prefers-reduced-motion:no-preference){
+ @view-transition{navigation:auto}
+ ::view-transition-group(root){animation-duration:.24s}
+ :root{scroll-behavior:smooth}
+ .example{animation:appear .25s ease-out}
+ @keyframes appear{from{opacity:.3;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:1160px){
+ .wrap{width:90%}.masthead{min-height:72px}.brand-caption{font-size:14px}
+ .pitch p{max-width:95%}.art{width:101%}
+ .hero{min-height:490px}.features{padding:28px 5px}
+ .feature-list li{padding-inline:21px}.feature-list p{font-size:14px}.symbol{width:40px;height:40px}
+ .feature-list h3{font-size:18px}.feature-head{gap:10px}
+ .col{padding:22px 23px}.col p{font-size:15px}
+}
+@media(min-width:981px) and (max-height:800px){
+ .hero{min-height:0;padding:30px 0 33px}.features{padding-block:23px 24px}
+ .eyebrow{margin-bottom:14px}.pitch p{margin:22px 0 25px}
+}
+@media(max-width:980px){
+ .brand{gap:12px}.brand-caption{padding-left:12px}nav{gap:21px;font-size:14px}
+ .hero{grid-template-columns:48fr 52fr;min-height:435px}
+ h1{font-size:clamp(44px,5.25vw,51px)}.eyebrow{margin-bottom:14px;font-size:14px}
+ .pitch p{max-width:100%;font-size:clamp(14px,1.75vw,15px);line-height:1.85;margin:21px 0 24px}
+ .entry{padding:0 20px;min-height:50px;gap:16px;font-size:16px}.actions{gap:20px}
+ .features{padding:25px 3px}.feature-list li{padding-inline:16px}.feature-list h3{font-size:17px}
+ .feature-head{gap:9px}.feature-head .symbol{width:35px;height:35px;border-radius:10px}
+ .feature-head svg{width:21px;height:21px}
+ .feature-list p{margin-top:10px;line-height:1.7}
+ .examples-title p{font-size:14px}.samples label{font-size:14px;padding-inline:13px}
+ .col{padding:20px 16px}.col h4{margin-bottom:11px;font-size:15px}.info{gap:35px}
+}
+@media(max-width:800px){
+ .wrap{width:91%}.masthead{min-height:66px}.brand-caption{display:none}
+ .intro::before{bottom:135px}
+ .feature-list{grid-template-columns:repeat(2,1fr);row-gap:24px}.feature-list li{padding-inline:22px}
+ .feature-list li:nth-child(odd)::before{display:none}
+ .feature-list p{margin-top:7px}
+ .cols{grid-template-columns:1fr}.col{min-height:0;padding:18px 22px}.col+.col{border-left:0;border-top:1px solid var(--hair)}
+ .paper-head{padding:14px 22px}.examples-title{flex-direction:column;align-items:flex-start;gap:15px;margin-bottom:16px}
+ .samples{width:100%}.samples label{width:25%;text-align:center}
+ .examples{margin-block:52px}.info{grid-template-columns:1fr;gap:45px;padding:43px 0 52px}
+ footer{font-size:13px}footer .sites{gap:16px}
+}
+@media(max-width:720px){
+ .wordmark{font-size:21px;gap:7px}.wordmark img{width:32px;height:32px}.masthead{min-height:64px;gap:10px}
+ nav{gap:16px}nav a[href="#features"]{display:none}.download-link{font-size:13px;min-height:36px;padding:0 12px;gap:4px}
+ .hero{display:flex;flex-direction:column;padding:38px 0 23px;text-align:center;gap:24px}
+ .pitch{max-width:475px}.pitch p{font-size:clamp(14px,3.8vw,16px);max-width:25em;margin:19px auto 23px;text-align:center;padding:0 2px}
+ h1{font-size:clamp(41px,9.7vw,52px);line-height:1.3;padding-left:.7em;letter-spacing:.015em}
+ .eyebrow,.actions{justify-content:center}.eyebrow{margin-bottom:14px}
+ .eyebrow::after{display:none}.actions{gap:24px}
+ .entry{min-height:49px;font-size:16px;gap:12px;padding:0 20px}.explore{font-size:14px}
+ .art{width:min(94%,414px)}.features{border-radius:16px}.feature-list li{padding-inline:18px}
+ footer{flex-direction:column;padding:25px 0;gap:12px}footer .sites{gap:20px}
+}
+@media(max-width:520px){
+ nav{font-size:13px;gap:16px}.download-link{padding:0 8px;border-radius:8px}.download-link .wide{display:none}
+ .hero{padding-top:34px;gap:23px}.pitch p{max-width:23em;margin-inline:auto}.art{width:95%}
+ .features{padding:21px 2px}.feature-list{row-gap:21px}.feature-list li{padding-inline:14px}
+ .feature-head{gap:7px}.feature-head .symbol{width:32px;height:32px;border-radius:9px}
+ .feature-head svg{width:19px;height:19px}.feature-list h3{font-size:16px}.feature-list p{font-size:13px}
+ .samples{gap:2px}.samples label{padding:8px 2px;font-size:14px}
+ .col,.paper-head{padding-inline:16px}.col p,.col:last-child p{font-size:14px;line-height:1.85}
+ .doc-name{gap:7px;font-size:15px}.doc-name span{padding-left:7px;font-size:13px}.chip{font-size:12px;padding:3px 7px}
+ .option{gap:11px;margin-top:23px}.option p,details p{font-size:14px}
+ .section-name{font-size:26px}
+}
+@media(max-width:370px){
+ nav{gap:12px}.wordmark{font-size:19px}.wordmark img{width:29px;height:29px}.download-link svg{display:none}
+ h1{font-size:clamp(34px,11vw,37px)}.pitch{max-width:100%}.pitch p{font-size:14px;padding-inline:0}.pitch p br{display:none}.actions{gap:17px}.entry{padding-inline:16px}.feature-list li{padding-inline:10px}.feature-list h3{font-size:15px}.feature-head{gap:5px}
+ .chip{font-size:11px}.doc-name svg{display:none}.samples label{font-size:13px}
+}
 </style>
 </head>
-<body>
+<body id="top">
+<a href="#main" class="skip">跳至主要内容</a>
 <header>
- <div class="brand"><img src="./mark.svg" alt="">研墨</div>
- <nav aria-label="其他资源"><a href="./review.html" download="研墨-学术论文审阅室-AI直连版.html">下载 AI 版</a>
- <a class="source" href="https://github.com/chengxiaop235-spec/medical-thesis-review" rel="noreferrer">GitHub <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9"/></svg></a></nav>
+ <div class="masthead wrap">
+  <a href="#top" class="brand" aria-label="研墨首页"><span class="wordmark"><img src="./mark.svg" alt="" width="37" height="37">研墨</span><span class="brand-caption">学术论文审阅室</span></a>
+  <nav aria-label="首页导航">
+   <a href="#features">功能介绍</a>
+   <a href="#examples">审阅示例</a>
+   <a href="#guide">使用指南</a>
+   <a href="#download" class="download-link"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg><span>下载<span class="wide">版本</span></span></a>
+  </nav>
+ </div>
 </header>
-<main>
- <div class="lead">
- <div><div class="kicker">Nature Polish　·　多学科审阅</div>
- <h1>学术论文审阅室</h1>
- <p>按学科和章节分析论文，逐段核对论点、证据与表达。<br>保留原文与修改记录，由你决定采纳哪一处建议。</p></div>
- <nav class="choices" aria-label="选择审阅方式">
- <a class="cta primary" href="./review.html" rel="noreferrer">进入 AI 审阅室 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
- <a class="cta" href="./local.html">仅在本机审阅 <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg></a>
- </nav></div>
- <section class="editor" aria-label="分学科审阅示例">
- <input class="switcher" type="radio" name="sample" id="demo0" checked aria-label="自然科学">
- <input class="switcher" type="radio" name="sample" id="demo1"  aria-label="计算机">
- <input class="switcher" type="radio" name="sample" id="demo2"  aria-label="人文社科">
- <input class="switcher" type="radio" name="sample" id="demo3"  aria-label="医学">
- <div class="demoBar"><div class="samples"><label for="demo0">自然科学</label><label for="demo1">计算机</label><label for="demo2">人文社科</label><label for="demo3">医学</label></div><span class="demoNote">切换示例</span></div>
- <div class="example e0">
- <div class="editorHead"><div class="row"><strong>引言</strong><span class="muted">第 1 段</span></div><span class="badge">界定问题</span></div>
- <div class="cols">
- <section class="col"><h2>原文</h2><p>本研究的主要目的是为了比较同一城市不同街区的树冠覆盖率与夏季午后地表温度，从而能够为街区绿化提供参考。</p></section>
- <section class="col"><h2>建议修改稿</h2><p><mark>本研究比较</mark>同一城市不同街区的树冠覆盖率与夏季午后地表温度，<mark>为街区绿化提供参考</mark>。</p></section>
- <section class="col"><h2>修改理由</h2><p><b>精简目的</b>“主要目的是为了”重复表达目的。让主语直接引出比较任务。</p><p><b>限定范围</b>保留“同一城市”和“夏季午后”，明确空间和时间范围。</p></section>
- </div></div>
- <div class="example e1">
- <div class="editorHead"><div class="row"><strong>实验结果</strong><span class="muted">第 1 段</span></div><span class="badge">限定比较条件</span></div>
- <div class="cols">
- <section class="col"><h2>原文</h2><p>通过对两个模型的比较发现，在相同的测试集上，模型 A 的准确率为 91%，模型 B 的准确率为 88%，说明模型 A 的性能全面优于模型 B。</p></section>
- <section class="col"><h2>建议修改稿</h2><p><mark>在同一测试集上</mark>，模型 A 和模型 B 的准确率分别为 91% 和 88%。<mark>模型 A 在该指标上表现更好。</mark></p></section>
- <section class="col"><h2>修改理由</h2><p><b>校准结论</b>当前证据只涉及准确率，无法支持速度、成本等维度的全面优势。</p><p><b>保留条件</b>保留同一测试集和两项数值，避免脱离比较条件。</p></section>
- </div></div>
- <div class="example e2">
- <div class="editorHead"><div class="row"><strong>文本分析</strong><span class="muted">第 1 段</span></div><span class="badge">连接论据与观点</span></div>
- <div class="cols">
- <section class="col"><h2>原文</h2><p>小说中的两封信对同一件事的描述是不一样的，作者通过这种写法让人觉得记忆可能是不可靠的。</p></section>
- <section class="col"><h2>建议修改稿</h2><p><mark>两封信对同一事件的叙述存在差异</mark>，这一差异<mark>提示了记忆的不可靠性</mark>。</p></section>
- <section class="col"><h2>修改理由</h2><p><b>区分层次</b>先呈现两封信的文本差异，再说明据此作出的解释。</p><p><b>避免揣测</b>将作者意图改为可讨论的文本解读。建议在正文补充两封信的对应引文。</p></section>
- </div></div>
- <div class="example e3">
- <div class="editorHead"><div class="row"><strong>讨论</strong><span class="muted">第 1 段</span></div><span class="badge">核对推论强度</span></div>
- <div class="cols">
- <section class="col"><h2>原文</h2><p>我们通过对横断面调查结果的分析发现，睡眠质量可能与病区噪声有着一定的关系。</p></section>
- <section class="col"><h2>建议修改稿</h2><p><mark>横断面调查结果提示</mark>，睡眠质量<mark>可能与病区噪声相关</mark>。</p></section>
- <section class="col"><h2>修改理由</h2><p><b>精简表述</b>将分析过程压缩为调查设计和观察结果，突出本段发现。</p><p><b>保留限定</b>保留“可能”，避免将观察到的关联写成因果关系。</p></section>
- </div></div>
+<main id="main">
+ <section class="intro" aria-labelledby="headline">
+  <div class="hero wrap">
+   <div class="pitch">
+    <div class="eyebrow"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg>内置 Nature Polish</div>
+    <h1 id="headline">理清全文逻辑，<br><span class="blue">打磨<span class="ink">每一段<svg class="swash" aria-hidden="true" viewBox="0 0 210 14" preserveAspectRatio="none"><path d="M1 10 Q82 -4 185 3 L210 7 Q134 3 56 9 L6 14 L12 12Z" fill="currentColor" opacity=".65"/><path d="M33 13 Q94 3 198 8 Q120 5 33 14" fill="currentColor"/></svg></span>。</span></h1>
+    <p>支持多学科中英文论文，AI 结合全文逐段润色。<br>对照原文和修改理由，每一处修改都由你确认。</p>
+    <div class="actions row">
+     <a class="entry" href="./review.html">进入审阅室 <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+     <a class="explore row" href="#examples">查看审阅示例 <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></a>
+    </div>
+   </div>
+   <figure class="art" aria-hidden="true"><img src="./ink-book.webp" alt="" width="1536" height="1024" fetchpriority="high"></figure>
+  </div>
+  <section class="wrap features" id="features" aria-label="功能介绍">
+   <ul class="feature-list">
+    <li><div class="feature-head"><span class="symbol"><svg width="25" height="25" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg></span><h3>逐章分析</h3></div><p>从标题到结论，检查各章内容安排与前后衔接。</p></li>
+    <li><div class="feature-head"><span class="symbol"><svg width="25" height="25" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M14.364 13.634a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506l4.013-4.009a1 1 0 0 0-3.004-3.004z"/><path d="M14.487 7.858A1 1 0 0 1 14 7V2"/><path d="M20 19.645V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l2.516 2.516"/><path d="M8 18h1"/></svg></span><h3>逐段对照</h3></div><p>并排比较原文和修改稿，查看每处修改的理由。</p></li>
+    <li><div class="feature-head"><span class="symbol"><svg width="25" height="25" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg></span><h3>全文逻辑审查</h3></div><p>提炼中心论点，找出前后矛盾与论据缺口。</p></li>
+    <li><div class="feature-head"><span class="symbol"><svg width="25" height="25" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></span><h3>修订跟踪</h3></div><p>标记问题，跟踪修改进度，随时恢复历史版本。</p></li>
+   </ul>
+  </section>
  </section>
- <div class="note">
- <section><h2>AI 审阅与润色</h2><p>在「模型设置」填写自己的 DeepSeek、通义千问等 API 密钥。审阅前可查看 Nature Polish 提示词和发送范围。确认后浏览器直连所选服务商，刷新后清除密钥。<a href="./review.html" download="研墨-AI直连版.html">下载 AI 单文件版</a> 后也可联网审阅。</p></section>
- <section><h2>本地审阅</h2><p>无需账号或密钥，使用本地规则润色、标记问题和导出 Word。通过 JSON 备份在各版本间迁移稿件。<a href="./local.html" download="研墨-本地版.html">下载纯本地版</a> 可断网使用。</p></section>
+ <fieldset class="wrap examples" id="examples">
+  <legend class="visually-hidden">切换学科查看审阅示例</legend>
+  <input class="switcher" type="radio" name="sample" id="demo0" checked aria-label="自然科学" aria-controls="example0">
+  <input class="switcher" type="radio" name="sample" id="demo1" aria-label="计算机" aria-controls="example1">
+  <input class="switcher" type="radio" name="sample" id="demo2" aria-label="人文社科" aria-controls="example2">
+  <input class="switcher" type="radio" name="sample" id="demo3" aria-label="医学" aria-controls="example3">
+  <div class="examples-title">
+   <div><h2 class="section-name">审阅示例</h2><p>切换学科，查看具体改法和修改依据。</p></div>
+   <div class="samples row"><label for="demo0">自然科学</label><label for="demo1">计算机</label><label for="demo2">人文社科</label><label for="demo3">医学</label></div>
+  </div>
+  <div class="paper" aria-live="polite">
+   <article class="example e0" id="example0">
+    <div class="paper-head"><h3 class="doc-name"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>引言<span>第 1 段</span></h3><span class="chip">精简表达</span></div>
+    <div class="cols">
+     <section class="col"><h4><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>原文</h4><p>本研究的主要目的是为了探讨城市街区的树冠覆盖率与夏季午后地表温度之间的关系。</p></section>
+     <section class="col"><h4><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg>建议修改稿</h4><p><mark>本研究探讨</mark>城市街区树冠覆盖率与夏季午后地表温度的关系。</p></section>
+     <section class="col"><h4><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>修改理由</h4><p><b>删去重复</b>“主要目的是为了”重复表达研究目的，用“探讨”直接引出问题。</p><p><b>保留范围</b>保留“城市街区”和“夏季午后”，明确研究的空间和时间范围。</p></section>
+    </div>
+   </article>
+   <article class="example e1" id="example1">
+    <div class="paper-head"><h3 class="doc-name"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>实验结果<span>第 1 段</span></h3><span class="chip">限定比较范围</span></div>
+    <div class="cols">
+     <section class="col"><h4><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>原文</h4><p>在同一测试集上，模型 A 的准确率为 91%，模型 B 的准确率为 88%，说明模型 A 的性能全面优于模型 B。</p></section>
+     <section class="col"><h4><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg>建议修改稿</h4><p>在同一测试集上，模型 A 和模型 B 的准确率分别为 91% 和 88%。<mark>模型 A 在该测试集上的准确率更高。</mark></p></section>
+     <section class="col"><h4><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>修改理由</h4><p><b>校准结论</b>准确率无法说明速度和资源消耗等表现，删去“全面优于”。</p><p><b>对应数据</b>保留测试条件与两个模型的数值顺序，方便核对。</p></section>
+    </div>
+   </article>
+   <article class="example e2" id="example2">
+    <div class="paper-head"><h3 class="doc-name"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>文本分析<span>第 1 段</span></h3><span class="chip">核对证据</span></div>
+    <div class="cols">
+     <section class="col"><h4><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>原文</h4><p>两封信对天气的描述截然不同，充分证明叙述者故意撒谎。然而，两封信均未署日期。</p></section>
+     <section class="col"><h4><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg>建议修改稿</h4><p>两封信对天气的描述不同，<mark>但均未署日期，无法确定所述是否为同一天。</mark>仅凭这一差异，<mark>尚不足以断定叙述者有意欺骗。</mark></p></section>
+     <section class="col"><h4><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>修改理由</h4><p><b>调整顺序</b>交代两封信的内容后，紧接着说明日期缺失，再讨论可能的解释。</p><p><b>审慎推论</b>两封信可能描述不同日期，不能由天气描述差异直接推断人物动机。</p></section>
+    </div>
+   </article>
+   <article class="example e3" id="example3">
+    <div class="paper-head"><h3 class="doc-name"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>讨论<span>第 1 段</span></h3><span class="chip">保留限定</span></div>
+    <div class="cols">
+     <section class="col"><h4><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>原文</h4><p>我们通过对横断面调查结果的分析发现，睡眠质量可能与病区噪声有着一定的关系。</p></section>
+     <section class="col"><h4><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg>建议修改稿</h4><p><mark>横断面调查结果提示</mark>，睡眠质量<mark>可能与病区噪声相关</mark>。</p></section>
+     <section class="col"><h4><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>修改理由</h4><p><b>精简表述</b>用研究设计和观察结果代替对分析过程的重复描述。</p><p><b>保留限定</b>保留“可能”，避免把观察到的关联写成因果关系。</p></section>
+    </div>
+   </article>
+  </div>
+ </fieldset>
+ <div class="guides">
+  <div class="info wrap">
+   <section id="guide">
+    <h2 class="section-name">使用指南</h2>
+    <div class="questions">
+     <details open><summary>怎样开始审阅一篇论文？<svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p><a href="./review.html" class="in-text">进入审阅室</a>后，点击「导入」选择 Word（.docx）、TXT 或 Markdown 文件，也可以按章节粘贴原文。核对目录和学科后，选择审阅本段、本章或全文。</p></details>
+     <details><summary>如何使用 DeepSeek 或通义千问？<svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>在「模型设置」中选择服务商，填写自己的 API 密钥，点击「测试并启用」。每次审阅前都能核对发送范围。模型调用可能计费，刷新或关闭审阅室后需要重新连接。</p></details>
+     <details><summary>Nature Polish 会如何修改原文？<svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>它会按文章类型、章节功能和上下文核对论据、表达与衔接。你可以查看每段的提示词，也可以切换到「基础校润」。Nature Polish 是内置编辑风格，不代表期刊官方要求。</p></details>
+     <details><summary>我的论文会保存在哪里？<svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>稿件和修订记录保存在当前浏览器中。确认 AI 审阅后，浏览器会把选定内容和相关上下文直接发给模型服务商，单段审阅也可能附带全文。请先移除敏感信息，保密稿件可用纯本地版。</p></details>
+     <details><summary>如何导出论文和审阅记录？<svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>点击「导出」可保存三栏对照稿或已确认的 Word 正文。需要换设备或切换版本时，先导出 JSON 审阅备份，再到新版本导入。图表、公式和版式请用原文件复核。</p></details>
+    </div>
+   </section>
+   <section id="download">
+    <h2 class="section-name">下载与本地使用</h2>
+    <div class="option">
+     <span class="symbol"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M9 13a4.5 4.5 0 0 0 3-4"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M6 18a4 4 0 0 1-1.967-.516"/><path d="M12 13h4"/><path d="M12 18h6a2 2 0 0 1 2 2v1"/><path d="M12 8h8"/><path d="M16 8V5a2 2 0 0 1 2-2"/><circle cx="16" cy="13" r=".5"/><circle cx="18" cy="3" r=".5"/><circle cx="20" cy="21" r=".5"/><circle cx="20" cy="8" r=".5"/></svg></span>
+     <div><h3>AI 直连版</h3><p>将审阅室保存到电脑，用浏览器打开。使用 AI 时需联网并填写自己的模型密钥，支持 DeepSeek、通义千问等服务。</p>
+     <a href="./review.html" download="研墨-学术论文审阅室-AI直连版.html"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>下载 AI 版</a></div>
+    </div>
+    <div class="option">
+     <span class="symbol"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
+     <div><h3>纯本地版</h3><p>无需密钥，使用本地规则检查文字、标记问题并导出 Word。下载后可断网使用。</p>
+     <div class="row version-links"><a href="./local.html" download="研墨-学术论文审阅室-纯本地版.html"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>下载纯本地版</a>
+     <a href="./local.html">打开本地版 <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div></div>
+    </div>
+   </section>
+  </div>
  </div>
 </main>
-<footer><span><a href="https://yanmo-med.pages.dev/" rel="noreferrer">Cloudflare 主站</a>　·　<a href="https://chengxiaop235-spec.github.io/medical-thesis-review/" rel="noreferrer">GitHub 备用站</a></span><span>AI 调用可能计费，请先移除敏感信息。</span></footer>
+<footer class="wrap">
+ <div class="row"><img src="./mark.svg" alt="" width="24" height="24">研墨 · 学术论文审阅室</div>
+ <div class="row sites"><a href="https://yanmo-med.pages.dev/" rel="noreferrer">主站</a><a href="https://chengxiaop235-spec.github.io/medical-thesis-review/" rel="noreferrer">备用站</a><a href="https://github.com/chengxiaop235-spec/medical-thesis-review" rel="noreferrer">GitHub <svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="#top">回到顶部 <svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 20V4m-6 6 6-6 6 6"/></svg></a></div>
+</footer>
 </body>
 </html>
