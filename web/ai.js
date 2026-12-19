@@ -186,9 +186,28 @@ const Advisor=(()=>{
  function merge(result,data,stage){
   if(data.kind==='logic'||data.kind==='section'){
    if(data.kind==='logic'&&d.aiReport)d.aiArchive=[d.aiReport,...(d.aiArchive||[])].slice(0,5);
-   const overview=result.overview.map(x=>{
+   const chapter=data.kind==='section'?data.section:null;
+   const original=chapter?chapter.items.map(E.out).join('\n'):'';
+   const overview=result.overview.map((x,index)=>{
     const refs=toRefs(x.refs,data),unmatched=refs.length<x.refs.length||(!refs.length&&!x.text.includes('未报告'));
-    return {...x,refs,text:x.text+(unmatched?'（尚无完整原句定位，请核对。）':'')};
+    let text=x.text;
+    if(chapter&&index===2){
+     // An out-of-range number can only be localized when an exact quote
+     // links that global paragraph to the chapter under review.
+     text=text.replace(/\bi(\d+)(?![a-zA-Z0-9])/g,(v,i)=>+i>0&&+i<=chapter.items.length?'第'+i+'段':v);
+     text=text.replace(/(^|在|将|[，。；\s])段\s*(\d+)(?!\d)/g,(v,start,n)=>{
+      const row=data.rows[Number(n)-1];
+      if(+n<=chapter.items.length||row?.s!==chapter||!refs.some(r=>r.id===row.p.id))return v;
+      return start+'本章第'+(row.i+1)+'段';
+     });
+     const check=K.claimWarnings(original,text);
+     if(/横断面|cross-sectional/i.test(original)&&/可能(?:降低|增加|减少|改善|提高)|\bmay (?:increase|reduce|improve)\b/i.test(text))
+      check.push('请核实结局是否有直接测量，横断面比较通常只能说明关联');
+     if(/不显著|无统计学意义/.test(original)&&/效应.{0,6}(?:大|小|弱|强)/.test(text))
+      check.push('请根据效应估计和区间判断大小，仅凭显著性无法判断');
+     if(check.length)text+='\n【核对提示】'+check.join('。')+'。';
+    }
+    return {...x,refs,text:text+(unmatched?'（尚无完整原句定位，请核对。）':'')};
    });
    const record={...stage,overview,issues:importIssues(result.issues,data,stage,data.section?.id||'')};
    if(data.kind==='section')data.section.analysis=record;
@@ -197,14 +216,16 @@ const Advisor=(()=>{
   }
   for(const row of result.paragraphs){
    const {p,s}=data.rows[row.n-1],raw=p.raw;
-   const caution=s.kind==='refs'&&raw!==row.draft?'参考文献著录内容有变化':K.caution(raw,row.draft,data.terms);
+   const caution=s.kind==='refs'&&raw!==row.draft?'参考文献著录内容有变化':K.caution(raw,row.draft,data.terms,d.style);
    E.saveVersion(p,'AI 审阅前');
-   p.ai={...stage,...(row.analysis?{analysis:row.analysis}:{}),refs:toRefs(row.refs,data),issues:importIssues(row.issues,data,stage,p.id)};
+   const evidence=row.refs?.length?row.refs:(row.issues[0]?.refs||[]);
+   p.ai={...stage,...(row.analysis?{analysis:row.analysis}:{}),refs:toRefs(evidence,data),issues:importIssues(row.issues,data,stage,p.id)};
    p.draft=row.draft;p.notes=row.notes;p.status='ready';
+   if(p.ai.refs.length<evidence.length)p.notes=[...p.notes,E.note('引文待核','部分依据未能逐字匹配原文，已隐藏未匹配的定位。请核查段落与引语。')];
    if(caution){
     p.ai.held=row.draft;p.draft=raw;
-    p.notes=[{tag:'需人工核对',detail:caution+'。已保留原文，可展开查看待核对的模型稿。'},...row.notes];
-    p.ai.issues.unshift({id:'c'+E.digest(stage.stamp+p.id+caution),cat:'内容保护',level:'重点',label:'模型改动了受保护内容',detail:caution+'。请在本段核对模型稿。',refs:[]});
+    p.notes=[{tag:'需人工核对',detail:caution+'。已保留原文，可展开查看待核对的模型稿。'},...p.notes];
+    p.ai.issues.unshift({id:'c'+E.digest(stage.stamp+p.id+caution),cat:'内容保护',level:'重点',label:'修改稿有待核对的变化',detail:caution+'。请在本段核对模型稿。',refs:[]});
    }
   }
  }

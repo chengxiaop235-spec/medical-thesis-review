@@ -109,6 +109,9 @@ const unlocated=E.issues(d).find(x=>x.label==='未找到原句');assert(unlocate
 advisor.merge(logic.result,{...data,kind:'logic'},stage);assert.equal(d.aiArchive.length,1);
 const copy=M.restore(M.backup(d));assert.equal(copy.aiReport.issues[0].refs.length,2);
 assert.equal(copy.sections[4].items[0].ai.held,b.ai.held);assert(!M.backup(copy).includes(secret));assert(M.word(copy,true).size>1000);
+const wordReview=await M.word(copy,true).text(),wordClean=await M.word(copy,false).text();
+assert(wordReview.includes('待核对的模型稿')&&wordReview.includes(b.ai.held));
+assert(!wordClean.includes(b.ai.held)&&wordClean.includes(b.raw));
 a.status='adopted';assert(E.fromAI(d).every(x=>x.stale));
 for(const [raw,changed] of [['5 mg','5 g'],['12 μmol/L','12 mmol/L'],['P>0.05','P<0.05'],['无统计学意义','有统计学意义'],['使用MRI','使用CT'],['术后恢复','术后康复']])assert(K.caution(raw,changed,['术后恢复']));
 console.log('PASS full context, numbered targets, held drafts, evidence links, issues, stale reporting, accepted-text protection and backup');
@@ -128,6 +131,24 @@ for(const task of ['map','reduce']){
 const giant=[{n:1,t:'A'.repeat(9000)}];assert(K.context(giant,[],K.plan(giant,[],8000,true),['摘要']).source.length>0);
 assert.throws(()=>K.plan(giant,giant,8000));
 console.log('PASS hierarchical context, source coverage, target prioritization, map and reduce responses, oversized input');
+const checkWork={...work,targets:[2],settings:{style:'nature'}};
+const flat={n:2,role:'摘要纳入情况',diagnosis:'例数有冲突',action:'保留两处原值，请作者回查。',draft:'纳入118例患者。',notes,issue:{cat:'样本量',label:'例数不同',level:'重点',detail:'核实纳入人数。'},refs};
+reply={paragraphs:[flat]};
+const checkResult=(await review(checkWork)).result.paragraphs[0];
+assert.equal(checkResult.analysis.role,flat.role);
+assert.equal(checkResult.issues[0].refs.length,2);
+assert.equal(calls.at(-1).body.temperature,0.15);
+assert(calls.at(-1).body.messages[0].content.includes('Nature Polish'));
+reply={paragraphs:[{n:2,analysis:flat}]};
+assert.deepEqual((await review(checkWork)).result.paragraphs[0],checkResult);
+for(const broken of [{...flat,n:1},{...flat,draft:''},{...flat,action:flat.diagnosis},{...flat,analysis:{draft:'修改稿冲突'}}]){
+ reply={paragraphs:[broken]};await review(checkWork,422);
+}
+const sectionWork={...checkWork,chapter:{s:2,kind:'zh',count:1}};
+reply={overview:Array(3).fill({label:'重复标题',text:'报告'}),issues:[]};
+await api('review',{id,task:'section',work:sectionWork},422);
+assert.equal(calls.at(-1).body.max_tokens,3600);
+console.log('PASS flat and nested model responses, conflicting drafts, invalid numbering, chapter completeness');
 await main('reset');
 assert.equal((await main('connections')).connections.length,0);
 await assert.rejects(main('test',{id}),/没有这个模型/);
@@ -180,3 +201,48 @@ const rare=K.context(scarce,[],K.plan(scarce,[],8000,true),['前提与推导'],2
 assert(rare.source.some(r=>r.s===2&&r.excerpt));assert(K.size(rare)<=8000);
 assert.equal(new Set(Object.keys(S.roles).map(k=>S.prompt(E.config(history),[k]))).size,Object.keys(S.roles).length);
 console.log('PASS fields, article types, section-specific prompts, bilingual imports, old documents, protected formulas and long chapters');
+
+// Guard the prompts and the evidence shown to authors.
+for(const domain of Object.keys(S.fields)){
+ const prompt=S.prompt({domain,style:'nature'},['intro']);
+ assert(prompt.includes('Nature Polish'));
+ if(S.fields[domain][2])assert(!prompt.includes(String(S.fields[domain][2])));
+}
+for(const kind of ['methods','discussion','results','proof','intro']){
+ const section={kind,items:[{raw:'题目'},{raw:'试验'}]};
+ const task=S.assignment(section,section.items[0],0);
+ assert(task.includes('首段'));
+ assert.notEqual(task,S.assignment({kind:'extra',items:section.items},section.items[0],0));
+}
+const p={raw:'在各组中差异无统计学意义。'};
+assert(S.assignment({kind:'results',items:[p]},p,0).includes('等效'));
+for(const [raw,draft] of [
+ ['A 组 31.2，B 组 33.0','A 组 33.0，B 组 31.2'],
+ ['未调整建筑密度','调整建筑密度'],
+ ['A was not associated with B.','A was associated with B.'],
+ ['与基线相关','由基线导致'],
+ ['原句 "The source."','原句 "Another source."']
+])assert(K.caution(raw,draft,[]));
+assert.equal(K.caution('现在没有证据','目前尚无相关证据',[]),'');
+assert.equal(K.caution('未对其他因素作调整','未调整其他因素',[]),'');
+const evidence=[{n:1,t:'A B，原始引文为 42 个街区。'}];
+assert.equal(K.anchors([{n:1,quote:'原始引文为42个街区'}],evidence).length,0);
+assert.equal(K.anchors([{n:1,quote:'原始引文为 42 个街区'}],evidence).length,1);
+assert.equal(K.anchors(['原始引文','42 个街区','42 个街区'].map(quote=>({n:1,quote})),evidence).length,2);
+console.log('PASS prompt hygiene, role-specific directions, evidence and numeric/negative guards');
+const longQuote='This is an exact English quotation of more than sixty-five characters from the source paragraph.';
+assert.equal(K.anchors([{n:1,quote:longQuote}],[{n:1,t:longQuote}]).length,1);
+assert.equal(K.anchors([{n:1,quote:'a'.repeat(161)}],[{n:1,t:'a'.repeat(180)}]).length,0);
+for(const [raw,edit] of [
+ ['A change was observed.','The change may reduce household spending.'],
+ ['本文探讨分组差异。','本文探讨分组差异，并考察地区交互效应。'],
+ ['测量差异。','测量差异。方法待核实。']
+])assert(K.caution(raw,edit,[]));
+assert.equal(K.caution('这一解释尚待证实。','这一解释仍需进一步考察。',[]),'');
+assert.equal(K.caution('本文进一步考察个体差异','本研究进一步考察个体差异',[]),'');
+assert(K.caution('这一现象必然出现。','这一现象有时出现。',[],'standard'));
+const sampleSection=d.sections[1];
+advisor.merge({overview:['作用','衔接','优先改进'].map((label,i)=>({label,text:i===2?'i1改为在验证集选参。':'已有材料',refs})),issues:[]},{...data,kind:'section',section:sampleSection},stage);
+const priority=sampleSection.analysis.overview[2].text;
+assert(priority.includes('第1段')&&priority.includes('是否实际完成'));
+console.log('PASS change-of-scope warnings, exact English anchors and Word review-only held drafts');

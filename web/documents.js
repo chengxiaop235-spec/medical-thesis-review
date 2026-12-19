@@ -182,7 +182,8 @@ function word(d,report){
     body+=P('第 '+(i+1)+' 段   ·   '+E.states[p.status]+(p.ai?'  ·  '+p.ai.model:'')+'    '+E.len(p.raw)+' 字'+(p.draft?'  /  修改后 '+E.len(p.draft)+' 字':''),22,'3B506E',true,true);
     const a=p.ai?.analysis;
     const insight=a?'【段落作用】'+a.role+'\n【诊断】'+a.diagnosis+'\n【改进】'+a.action+'\n':'';
-    body+=start+row(['原文','建议修改稿','修改理由'],true)+row([p.raw,p.draft||'待润色',insight+p.notes.map(n=>'【'+n.tag+'】'+n.detail).join('\n')||'待润色'],false)+'</w:tbl>';
+    const proposed=p.ai?.held?'【待核对的模型稿，未采纳】\n'+p.ai.held:p.draft||'待润色';
+    body+=start+row(['原文','建议修改稿','修改理由'],true)+row([p.raw,proposed,insight+p.notes.map(n=>'【'+n.tag+'】'+n.detail).join('\n')||'待润色'],false)+'</w:tbl>';
    }else body+=s.kind==='title'?P(E.out(p),32,'142D5A',true,true):P(E.out(p),24,'111111');
   });
  }

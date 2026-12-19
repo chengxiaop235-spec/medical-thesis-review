@@ -131,22 +131,49 @@ const AIKit=(()=>{
   const refs=[];
   for(const a of (Array.isArray(items)?items:[])){
    const n=Number(a?.n),r=byNumber.get(n),q=String(a?.quote||'').trim();
-   if(!r||seen.has(n)||norm(q).length<3||q.length>160||!norm(r.t).includes(norm(q)))continue;
-   refs.push({n,quote:q});seen.add(n);
+   const key=n+'|'+q;
+   if(!r||seen.has(key)||norm(q).length<4||q.length>160||!r.t.includes(q))continue;
+   refs.push({n,quote:q});seen.add(key);
   }
   return refs.slice(0,5);
  }
- function caution(raw,draft,locked){
+ // Detect additions worth inspecting. These cues cannot establish the truth
+ // of a claim. The author can still edit a held suggestion side by side.
+ function claimWarnings(raw,draft){
+  const added=rx=>rx.test(draft)&&!rx.test(raw);
+  const messages=[];
+  if(added(/(?:并|还|另|同时|此外|(?:本文|我们|本研究)进一步)[，、 ]*(?:进一步)?(?:考察|研究了|比较了?|评估了?|调查了?|分析了?|验证了?|测量了?|检验了?)|(?:改为|改用|另用|另在|另行|采用了?)(?:在)?(?:验证集|交叉验证|随机分组|独立样本|分层分析)|\b(?:also|additionally|further)\s+(?:examin|analy[sz]|investigat|evaluat|measur|compar|assess)\w*/i))
+   messages.push('建议涉及新增研究步骤，请核对是否实际完成');
+  if(added(/(?:可能|可以|能够|可直接|会|有助于)(?:显著|直接|有效)?(?:降低|减少|提升|提高|增加|改善|消除)|\b(?:may|can|might|could|will|would)\s+(?:directly\s+|significantly\s+)?(?:reduce|increase|affect|decrease|improve|lower|raise|prevent|eliminate)\b/i))
+   messages.push('新增了影响方向，请核对测量对象和因果依据');
+  if(added(/待(?:核实|核查|补充|作者确认)|请作者|建议作者|\b(?:to be verified|author query|insert here)\b/i))
+   messages.push('建议稿内含给作者的编辑提示');
+  return messages;
+ }
+ function caution(raw,draft,locked,style='nature'){
   const marks=t=>(t.match(/(?:[<>≥≤=±≈−+-]\s*)?\d+(?:\.\d+)*(?:\s*(?:%|％|‰|(?:m|μ|µ|n|p)?mol\/L|(?:m|μ|µ|n|p)?g\/(?:dL|mL|L|kg)|mmHg|kPa|bpm|mL|mg|[μµ]g|ng|kg|cm|mm|IU|Hz|℃|°C|h|min|例|名|天|周|小时|个月|岁|年|分[钟]?|秒|次|组|[gL]|s\b))?|\[[\d,\s\-–，]+\]|[A-Z][A-Z0-9*-]{1,}/g)||[]).map(norm).sort().join('|');
   const problems=[];
   if(marks(raw)!==marks(draft))problems.push('数字、计量单位、引文或缩写不一致');
+  else{
+   // Sorting catches additions and losses but cannot catch permutations.
+   // A reordered list needs a human check even if each value appears once.
+   const sequence=t=>(t.match(/[+−-]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?/g)||[]).join('|');
+   if(sequence(raw)!==sequence(draft))problems.push('数值顺序发生变化，请逐项核对组别和时点');
+  }
+  const denial=t=>/(?:并|仍|尚)?未(?!来|知|成年|央)|没有|尚无|暂无|并无|并非|无法|不能|不足以|不(?:能|可|具|存在|纳入|显著|支持|适用|足以|一定)|无(?:效|统计|明显|显著|关|法|差异|关联)|\b(?:not|no|never|cannot|without|neither|unadjusted|non[- ]?significant)\b|n['’]t\b/i.test(t);
+  if(denial(raw)&&!denial(draft))problems.push('否定或限制条件可能丢失');
+  const certainty=t=>/必然|证实|证明|导致|引起|所有(?:人群|城市|情形)|直接改善|\b(?:proves?|causes?|always|guarantees?|universally)\b/i.test(t);
+  if(!certainty(raw)&&certainty(draft)&&!denial(draft))problems.push('请核对新增的因果或确定性表述');
+  problems.push(...claimWarnings(raw,draft));
+  if(style==='standard'&&((certainty(raw)&&!certainty(draft))||norm(draft).length>norm(raw).length*1.5+10))
+   problems.push('基础校润可能改变论断强度或大幅扩写，请对照原文');
   const missing=locked.filter(t=>raw.split(t).length!==draft.split(t).length&&raw.includes(t));
   if(missing.length)problems.push('请核对术语 '+missing.slice(0,6).join('、'));
   if(/无统计学意义|未达(?:到)?统计学|未见显著|不显著/.test(raw)!==/无统计学意义|未达(?:到)?统计学|未见显著|不显著/.test(draft))problems.push('请核实统计推断的方向');
-  const protectedText=t=>(t.match(/\$\$[\s\S]*?\$\$|\$[^$\n]+\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\\(?:ref|cite|label|eqref)\{[^}]+\}|[“「][^”」]+[”」]|\x60[^\x60]+\x60|https?:\/\/[^\s，。]+|\b\d+\s*(?:kWh|kW|MHz|GHz|dB|km|ms|nm|MPa|kN|m²|kg|°C)\b/g)||[]).sort().join('|');
+  const protectedText=t=>(t.match(/\$\$[\s\S]*?\$\$|\$[^$\n]+\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\\(?:ref|cite|label|eqref)\{[^}]+\}|[“「][^”」]+[”」]|"[^"\n]+"|\x60[^\x60]+\x60|https?:\/\/[^\s，。]+|\b\d+\s*(?:kWh|kW|MHz|GHz|dB|km|ms|nm|MPa|kN|m²|kg|°C)\b/g)||[]).sort().join('|');
   if(protectedText(raw)!==protectedText(draft))problems.push('公式、原文引语、单位或代码发生变化');
   return problems.join('。');
  }
- return {providers,connection,point,size,hash,kindNames,limits,plan,units,context,anchors,caution};
+ return {providers,connection,point,size,hash,kindNames,limits,plan,units,context,anchors,caution,claimWarnings};
 })();
 if(typeof module!=='undefined')module.exports=AIKit;

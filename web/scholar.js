@@ -92,27 +92,56 @@ const infer=name=>patterns.find(([,rx])=>rx.test(name))?.[0]||'extra';
 const role=k=>Object.hasOwn(roles,k)?roles[k]:roles.extra;
 const styles={nature:'Nature Polish',standard:'基础校润'};
 const style=d=>d.style==='standard'?'standard':'nature';
-const core='你是跨学科论文审稿人和学术编辑。沿用原段语言与正式学术语体，中文段落用中文，英文段落用英文，分析和建议理由用简体中文。依据作者提供的资料判断，尊重学科惯例。保留作者的论点、否定和限定、原始数字、单位、专名、术语、变量、公式、代码、原始引语、引文归属和编号。不要虚构方法、证据、文献、贡献、伦理批准或因果关系。不替作者创设核心主张。证据不足时保留原意并具体指出待核实之处。';
-const nature='Nature Polish 写作指引\n先判断文章类型和读者需要解决的问题，再判断本章功能和每段的必要性。结合前后段确定本段承担的任务，核对主张、依据、推理、适用边界与过渡。指出最重要的一处缺口及它对读者理解的影响，再动笔。\n每段突出一个中心意思，让关键发现或论点与最有力的支撑相邻。使前文已知信息自然引出新信息。压缩重复背景、空泛评价与多余套话，保留不利证据和必要限定。根据证据强度选择动词，区分观察、解释和推测。统一全文术语及缩写，保持学科内的概念差异。\n中文理清主谓与逻辑关系，英文优先清楚的主语和具体动词，拆分负担过重的长句。结构问题优先于句式，建议移动、拆分或补证时写明位置和原因。润色稿只改当前段，不能越段代写，也不能以语言美化掩盖证据不足。';
-const standard='基础校润\n保持原有结构和作者语气，优先修正语法、歧义、指代和冗余。发现逻辑断点，在理由中指出并提出核实办法。';
+const core='你是跨学科论文审稿人和学术编辑。沿用原段语言与正式学术语体，中文段落用中文，英文段落用英文，分析和建议理由用简体中文。依据作者提供的资料判断，尊重学科惯例。保留作者的论点、否定和限定、原始数字、单位、专名、术语、变量、公式、代码、原始引语、引文归属和编号。不要虚构方法、证据、文献、贡献、伦理批准或因果关系。不替作者创设核心主张。矛盾未解决时，各处保留各自的数值、量纲、组别和时点，在意见中并列两处证据，请作者裁定。不得将“未发现差异”改成“没有作用”，也不要凭一项指标概括全部表现。';
+const nature='Nature Polish 写作指引\n先判断文章类型和读者需要解决的问题，再判断本章功能和每段的必要性。结合前后段确定本段承担的任务，核对主张、依据、推理、适用边界与过渡。指出最重要的一处缺口及它对读者理解的影响，再动笔。\n每段突出一个中心意思，让关键发现或论点与最有力的支撑相邻。使前文已知信息自然引出新信息。压缩重复背景、空泛评价与多余套话，保留不利证据和必要限定。根据证据强度选择动词，区分观察、解释和推测。统一全文术语及缩写，保持学科内的概念差异。\n中文理清主谓与逻辑关系，英文优先清楚的主语和具体动词，拆分负担过重的长句。先解决原文内部可修复的结构问题，再校润句子。若发现证据不足以支撑原句的强度，直接在建议稿中收窄措辞至证据允许的范围，不要只在意见中提醒。建议移动、拆分或补证时写明位置和原因。润色稿只改当前段，不能越段代写，也不能以语言美化掩盖证据不足。';
+const standard='基础校润\n保持句序、论证结构和作者语气，仅改语法、歧义、指代和冗余。把逻辑断点、论证取舍和需作者判断的内容仅写在诊断和改进意见中。建议稿保留原句的论断强度和范围，不替作者改论点。';
 function prompt(cfg={},kinds=[],task='review'){
  const field=Object.hasOwn(fields,cfg.domain)&&cfg.domain!=='auto'?cfg.domain:'general';
  const list=[...new Set(kinds)].map(k=>role(k));
- return [core,style(cfg)==='nature'?nature:standard,'学科重点 · '+fields[field].join('　'),
+ return [core,style(cfg)==='nature'?nature:standard,'学科重点 · '+fields[field].slice(0,2).join('　'),
  ...list.map(([name,guide])=>'【'+name+'】'+guide),
  task==='review'?'按每一目标段的章节类型和实际作用分别审查。说明本段的作用，引用具体词句说明问题或保留依据，给出可执行的改法及完整建议稿。若段落已合适，具体说明原因。':'按原文提供的证据定位问题，不直接改动段落。'].join('\n\n');
 }
+// Choose one substantive question for a paragraph, independently of its position.
+const questions={
+ title:'核对题名中的对象、范围、程度词和因果动词是否都能在正文找到依据。保留最能帮助检索的术语。',
+ zh:'检查摘要是否清晰呈现问题、路径、答案与适用条件。与正文核对，避免只压缩背景。',
+ en:'对照正文及已有中文摘要，原样核对数值和语气。检查英文主谓距离、逻辑连接和重复，保持英文。',
+ intro:'前人解决了什么，尚缺哪条证据？检查本段能否将读者引向本文确实回答的问题。',
+ review:'明确不同来源讨论的共同问题和分歧。保留每一处引文的归属，不推测分歧原因。',
+ theory:'逐项对齐定义、符号、条件和命题。区分假设与已证明的结论。',
+ methods:'核对对象选择、参数和分析步骤是否足以复核。只在意见中列出需补充的具体信息。',
+ design:'检查任务、约束、参数选择和验证是否分离。数据集、部署条件和性能主张应逐一对应。',
+ proof:'核对这一步所需的前提与符号方向，尝试从已给条件寻找反例。保留原式，缺失条件或推导错误交作者确认。',
+ argument:'指出从材料到解释之间省略的推理。保持引文原样，核实是否还有其他合理解释。',
+ results:'定位本段新增的发现、决定性对照与不确定性。保留不支持主要结论的证据，区分直接观察与推测。',
+ discussion:'标出哪些内容仅在重复结果。说明当前证据支持何种解释、不能排除何种解释，避免新增未报告的事实。',
+ limits:'把局限对应到受影响的推论，并指出仍成立的部分。只有原文给出后续方向时才改写进正文。',
+ conclusion:'对照开篇问题和正文证据，逐项检查因果、范围和创新性。删去证据不足的绝对化修饰，保留作者可支持的贡献。',
+ caption:'核实图表编号、指标、单位与误差含义。未看到图表时不得假装读过图表。',
+ refs:'建议稿逐字符保留条目。只在诊断中说明格式或引文对应线索，不推测来源是否真实。',
+ appendix:'核查补充内容是否会改变正文结论。影响结论的限定必须在主要论证中可见。',
+ thanks:'保护贡献归属、编号及专名，不增加贡献、资金或授权事实。',
+ extra:'根据实际章名和补充要求判断本段功能，说明它给全文增加了什么材料或推论。'
+};
 function assignment(s,p,i){
  const n=s.items.length,t=p.raw;
- if(/^(?:关键词|关键字|key\s*words)\s*[:：]/i.test(t))return '核对关键词与论文主题和正文用语的对应关系，保持关键词顺序。';
- if(/^(?:图|表|附图|附表|Fig(?:ure)?\.?|Table)\s*\d/i.test(t))return roles.caption[1];
+ const pos=n<=1?'独立段':i===0?'首段':i===n-1?'末段':'中间段';
+ let job=Object.hasOwn(questions,s.kind)?questions[s.kind]:questions.extra;
+ const labels={目的:'对照引言末尾的问题，收紧研究范围。',背景:'只保留理解问题所必要的背景，写清尚未解决的缺口。',方法:'对照正文中的样本与设计，保留判断证据强度必需的条件。',结果:'与结果段逐项核对数值、单位、方向及不确定性，禁止自行统一矛盾值。',结论:'与正文和结果对照，限定适用对象、因果强度和外推范围。'};
  const label=/^(?:【)?(目的|背景|方法|结果|结论|objectives?|background|methods?|results?|conclusions?)(?:】|[：:])/i.exec(t)?.[1];
- if(label&&['zh','en'].includes(s.kind))return '本段为摘要的“'+label+'”部分，和正文对应位置逐项比对，保持结构化小标题。';
- if(['refs','title','thanks'].includes(s.kind))return role(s.kind)[1];
- if(!i&&n>1)return '作为本章首段，检查是否承接上文并尽早交代本章要回答的问题。';
- if(i===n-1&&n>1)return '作为本章末段，核对本段是否收束前文、交代边界或引出下一章，避免无依据的跳跃。';
- if(n>1)return '联系前一段和后一段，说明这一段增加的证据或推理，修复重复、指代不清与过渡缺口。';
- return '本章仅有一段，结合相邻章节核对主题句、支撑与论点范围。';
+ if(/^(?:关键词|关键字|key\s*words)\s*[:：]/i.test(t))job='核对关键词与主题和正文术语的对应关系，保持关键词顺序。';
+ else if(/^(?:图|表|附图|附表|Fig(?:ure)?\.?|Table)\s*\d/i.test(t))job=questions.caption;
+ else if(label&&['zh','en'].includes(s.kind)){
+  const k=({objective:'目的',background:'背景',method:'方法',result:'结果',conclusion:'结论'})[label.toLowerCase().replace(/s$/,'')]||label;
+  job='保留摘要小标题“'+label+'”。'+labels[k];
+ }else if(s.kind==='intro'&&i===n-1)job='明确从研究缺口到可回答问题的过渡，对照方法与结果核查哪些承诺尚未兑现。';
+ else if(s.kind==='discussion'&&/局限|未调整|偏倚|局限性|限制|limita|bias|confound/i.test(t))job=questions.limits;
+ else if(s.kind==='methods'&&/常规|标准方法|usual|routine|standard procedure/i.test(t))job='定位含糊的操作描述，明确哪些参数或步骤需作者补充，禁止代填软件、检验或操作。';
+ else if(s.kind==='results'&&/无统计学意义|不显著|not significant|no significant/i.test(t))job='区分证据不足与证实无效。保留比较对象、数值、检验及不确定性，核查是否把不显著误读为等效。';
+ else if(s.kind==='design'&&/测试集|test set/i.test(t))job='检查评估数据是否参与调参，核对每项性能主张是否有对应的实测指标。';
+ const link=n>1&& !['zh','en','refs','thanks','title','caption'].includes(s.kind)?(i===0?'交代本章起点。':i===n-1?'检查结尾能否承接上文。':'说明与前后段的逻辑关系。'):'';
+ return pos+' · '+job+link;
 }
 function diagnostic(s,p,i){
  const t=p.raw;
