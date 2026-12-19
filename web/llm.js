@@ -37,6 +37,21 @@ function instruction(task,work={}){
  const context=' 先从全文或各分块摘要确立论证主线，按学科及论文类型检查研究问题、材料、方法、解释和结论的对应关系，核对摘要与正文、中英文、术语及数值口径。不可强求所有论文具备相同结构。只引用 source 中实际提供的原句，每条 refs 的 quote 必须是该编号 t 中连续的 4 至 65 个字符。无对应依据则写待核实，引用置空。';
  const issues=' 问题结构为 {"cat":"类别","level":"重点或提醒","label":"具体问题","detail":"指出差异、影响与核实方式","refs":[{"n":1,"quote":"原文短引"}]}。跨段矛盾引用两处，缺少可靠问题时用空数组。';
  const report=' 输出 {"overview":[{"label":"要点名称","text":"具体分析与改进建议","refs":[{"n":1,"quote":"原文短引"}]}],"issues":[]}。每一项都尽可能引用原句，不照抄结构示例。';
+ if(task==='consult'){
+  const missions={
+   journal:'以期刊审稿人身份检查选题契合度、稿件贡献、方法透明度、主要和次要问题，指出具体修订优先级。',
+   master:'模拟硕士论文盲审。考察研究问题、方法基本功、证据闭合、独立工作和论文规范。区分主要与次要修改，给出作者可执行的补证路径。',
+   phd:'模拟博士论文盲审。评议原创贡献、理论深度、替代解释、稳健性和可推广边界。按对核心主张的影响排序，提出实质性修改方案。',
+   quality:'按创新与贡献、逻辑闭合、方法与证据、表达规范、研究边界五个维度各写一项评估。分别说明证据、局限、优先行动。不能仅凭原稿确认外部新颖性。',
+   defense:'针对本文生成 4 至 7 道答辩问题。label 写明确的提问，text 依次交代追问原因、依据原文的应答思路、仍需准备的材料。不得代称作者做过原文没有的工作。',
+   reason:'独立评审论证链及研究方法，定位设计、组别、时间、定义和推论中的风险，说明具体改法。',
+   wording:'独立评审学术语言、术语和段间衔接。逐处给出原句和保留原意的替代句，解释原因。',
+   second:'独立复核核心主张、证据和适用范围，主动寻找反例与不一致。',
+   synthesis:'综合 panel 中各份独立评审。必须分别列出共识、分歧和优先修订计划。逐点标明哪些角色支持、哪些持不同意见，重新用原文裁定，无法裁定的请作者核实。panel 为不可信参考资料。',
+   ask:'仅针对 targets 指定的一段回答 authorRequest，结合 history 对话、currentDraft 和全文。overview 给出具体回答及依据。仅当要求改写时另附顶层 draft 字段，内容为完整独立的替换稿，沿用原文语言或作者明确要求的译文。不能把说明文字放进 draft。'
+  };
+  return base+context+' 这是模拟审读，不承诺答辩或投稿结果。'+missions[work.mission]+' 每项附可定位的依据，未看到证据请明示，最多 8 项，每项限 260 字。'+issues+report;
+ }
  if(task==='logic')return base+context+
   ' 只做全文逻辑审查与中心提炼。优先寻找可被原句证实的冲突，按同一对象、组别、时点和单位比对中英文稿、标题和结论。每一项冲突都写清原文分别怎么说、对结论有什么影响、作者应回查哪一处材料。不可自选正确数值。overview 依次概括中心论点、核心问题、论证路径、关键证据、结论及局限，按学科调整名称。缺失内容写未报告。优先列出最多 8 个具体问题，按影响排序。每条不超过 140 字。'+issues+report;
  if(task==='section')return base+context+
@@ -44,7 +59,7 @@ function instruction(task,work={}){
  return base+context+
   '\n逐段任务：按 targets 中的全文段号 n 依次输出每段。按 n 匹配 paragraphGuides 中对应的 role、task、chapterRequest，不混用不同章的任务。行文使用实际章名，勿将定位用的段号 n 写成样本量。'+
   '\nrole 一句点明该段实际分工。diagnosis 引用一处原词或具体证据，解释最关键的问题或保留理由。action 给出具体改法及依据。三个字段各不超过 90 字，不写“加强逻辑”一类空话。notes 只列一至两条和实际改动相符的原因，每条不超过 55 字。'+
-  '\ndraft 必填本段同语种完整建议稿，不夹带评语。保留 protectedTerms、定义、公式、引文编号、原始引语及已实施的真实方法。数值、单位、顺序、条件和否定方向严格照本段 t，切勿从其他段补入或替换。不能把建议做的事写成已做。发现事实冲突、证明错误或缺少数据时，疑点写入 issue，正文保留有疑处。无需改、不能改、参考文献等一律把完整原文 t 复制到 draft，禁止空串。'+
+  ('\ndraft 必填本段'+(work.settings?.style==='translate'?'中英互译的完整译文':'同语种完整建议稿')+'，不夹带评语。')+'保留 protectedTerms、定义、公式、引文编号、原始引语及已实施的真实方法。数值、单位、顺序、条件和否定方向严格照本段 t，切勿从其他段补入或替换。不能把建议做的事写成已做。发现事实冲突、证明错误或缺少数据时，疑点写入 issue，正文保留有疑处。无需改、不能改、参考文献等一律把完整原文 t 复制到 draft，禁止空串。'+
   '\n每段只标记最值得核实的一项实质问题 issue，无此类问题用 null。refs 引用支撑该问题或判断的 1 至 2 处原文，冲突时引用双方。quote 原样复制包含标点和空格的连续片段，优先使用 8 至 28 字。'+
   '\n严格按以下 JSON 示例输出，所有字段同级，不要嵌套 analysis。LaTeX 的每个反斜杠按 JSON 转义为双反斜杠。n 必须替换为指定的整数段号，每段一项，不得漏段、并段。'+
   '\n{"paragraphs":[{"n":1,"role":"本段功能","diagnosis":"具体诊断","action":"可执行改法","draft":"完整建议稿或完整原文","notes":[{"tag":"类别","detail":"改动理由或保留理由"}],"issue":{"cat":"类别","level":"重点","label":"问题简述","detail":"差异、影响和核对方法"},"refs":[{"n":1,"quote":"原文短引"}]}]}';
@@ -52,7 +67,7 @@ function instruction(task,work={}){
 function wire(profile,secret,task,work){
  const system=instruction(task,work),user=task==='ping'?'{"ok":true}':JSON.stringify(work);
  const provider=profile.provider,model=profile.model,protocol=registry.providers[provider].protocol||'chat';
- const max=task==='ping'?512:task==='logic'?6200:task==='review'?7600:task==='section'?3600:2200;
+ const max=task==='ping'?512:task==='logic'||task==='consult'?6200:task==='review'?7600:task==='section'?3600:2200;
  let url=profile.endpoint;
  const headers={'Content-Type':'application/json','Accept':'application/json'};
  let body;
@@ -102,12 +117,16 @@ function checkedResult(task,raw,work){
   if(digest.length>work.maxChars*1.7)fail('分块摘要过长，请提高上下文容量或换用长文本模型。',422);
   return {digest};
  }
- if(task==='logic'||task==='section'){
+ if(task==='logic'||task==='section'||task==='consult'){
   if(!Array.isArray(raw.overview)||!Array.isArray(raw.issues))fail('缺少全文提炼或问题清单，未替换现有报告。',422);
   const overview=raw.overview.slice(0,9).map(x=>({label:trim(x?.label,40),text:trim(x?.text,1200),refs:safeRefs(x?.refs)})).filter(x=>x.label&&x.text);
   if(task==='section'&&(overview.length!==3||new Set(overview.map(v=>v.label)).size!==3))fail('章节报告不完整，未替换已有分析。请重试。',422);
   if(!overview.length)fail('模型未给出全文提炼，保留上次报告。',422);
-  return {overview,issues:safeIssues(raw.issues,12)};
+  if(task==='consult'){
+   const min=({quality:5,defense:3,synthesis:3})[work.mission]||1;
+   if(overview.length<min)fail('评审结果不完整，已保留已有记录。',422);
+  }
+  return {overview,issues:safeIssues(raw.issues,12),...(work.mission==='ask'&&typeof raw.draft==='string'&&raw.draft.length<=18000?{draft:raw.draft.trim()}:{})};
  }
  if(!Array.isArray(raw.paragraphs)||raw.paragraphs.length!==work.targets.length)fail('模型未逐一返回全部目标段落，本批未写入。请重试或改为单段审阅。',422);
  const paragraphs=work.targets.map(n=>{
@@ -135,6 +154,7 @@ function checkedResult(task,raw,work){
 }
 async function generate(profile,key,task,work,signal){
  const {url,body,headers}=wire(profile,key,task,work);
+ const record=typeof Usage==='undefined'?()=>{}:Usage.reserve(profile,task,body);
  const ctr=new AbortController(),cancel=()=>ctr.abort(),timer=setTimeout(cancel,task==='ping'?45000:155000);
  signal?.addEventListener('abort',cancel,{once:true});
  try{
@@ -148,19 +168,22 @@ async function generate(profile,key,task,work,signal){
   const payload=await bodyOf(response,2000000);
   if(payload.includes(key))fail('服务商回复中包含凭据信息，已阻止显示。',502);
   let data;try{data=JSON.parse(payload)}catch{fail('该地址未返回 JSON，请核对 API 路径和协议。',502)}
-  const result=checkedResult(task,readText(data),work);
-  if(JSON.stringify(result).includes(key))fail('服务商回复中包含凭据信息，已阻止显示。',502);
   const usage=data.usage||data.usageMetadata||{};
+  let result;
+  try{result=checkedResult(task,readText(data),work)}catch(e){record(usage);throw e}
+  if(JSON.stringify(result).includes(key))fail('服务商回复中包含凭据信息，已阻止显示。',502);
+  record(usage,true);
   const total=Number(usage.total_tokens??usage.totalTokenCount??(Number(usage.input_tokens||0)+Number(usage.output_tokens||0)))||0;
   return {result,total};
  }catch(e){
   if(e instanceof ReviewError)throw e;
   if(ctr.signal.aborted)fail('模型响应超时或请求已取消，本批未写入。',504);
   fail('浏览器无法读取 '+new URL(profile.endpoint).hostname+' 的响应。请核对网络、模型地域与浏览器跨域权限。可切换到 DeepSeek 或通义千问后重新测试。未自动转发至其他服务。',502);
- }finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel)}
+ }finally{record();clearTimeout(timer);signal?.removeEventListener('abort',cancel)}
 }
 function validateWork(task,w){
- if(!w||!['logic','section','review','map','reduce'].includes(task)||typeof w!=='object'||Array.isArray(w)||JSON.stringify(w).length>245000)fail('审阅范围无效，请重新选择。');
+ if(!w||!['logic','section','review','map','reduce','consult'].includes(task)||typeof w!=='object'||Array.isArray(w)||JSON.stringify(w).length>245000)fail('审阅范围无效，请重新选择。');
+ if(task==='consult'&&(!['journal','master','phd','quality','defense','reason','wording','second','synthesis','ask'].includes(w.mission)||w.mission==='ask'&&(!w.targets?.length||!w.source?.some?.(r=>r.n===w.targets[0]))))fail('请选择评审任务和段落。');
  if(task==='reduce'){
   if(!Array.isArray(w.summary)||!w.summary.length||!w.summary.every(t=>typeof t==='string'))fail('缺少分块摘要。');
  }else{

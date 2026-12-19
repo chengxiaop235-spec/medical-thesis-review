@@ -103,9 +103,11 @@ const Advisor=(()=>{
   const rows=E.all(d);
   const sections=new Map(d.sections.map((s,i)=>[s.id,i+1]));
   const source=rows.map(({p,s,t,i},index)=>({n:index+1,s:sections.get(s.id),i:i+1,count:s.items.length,c:s.name,k:s.kind,h:p.sub||'',t}));
+  const delta=kind==='increment'?new Set(Lab.delta(d).map(x=>x.p.id)):null;
   const targets=source.filter((v,i)=>{
    const {p,s}=rows[i];
    if(kind==='one')return p.id===id;
+   if(delta)return delta.has(p.id);
    if(kind==='logic'||kind==='section'||E.done(p)||(!again&&p.ai))return false;
    if(kind==='chapter')return s.id===d.current;
    return !['refs','thanks'].includes(s.kind)&&!/^[\[［]\d+[\]］]/.test(p.raw);
@@ -119,8 +121,11 @@ const Advisor=(()=>{
   if(['chapter','section'].includes(kind)&&!current().items.length){toast('请先在本章录入原文',false);return}
   if(!selected()){afterConnect={kind,id};settings();return}
   afterConnect=null;
+  if(kind.startsWith('consult-')){
+   return Experts({api,collect,models,activeId,identify,open,progress,abtn,dl,opt,hide,toRefs,importIssues,setJob:x=>job=x,limit}).setup(kind.slice(8),id);
+  }
   const single=kind==='one',logic=kind==='logic',section=kind==='section',batch=!single&&!logic&&!section;
-  const title=single?E.place(byId(id)):kind==='chapter'||section?current().name:logic?'生成跨章节问题清单和中心提炼':'所有未确认正文段落';
+  const title=kind==='increment'?'仅重新审阅正文或上下文有变化的未确认段落':single?E.place(byId(id)):kind==='chapter'||section?current().name:logic?'生成跨章节问题清单和中心提炼':'所有未确认正文段落';
   const cfg=E.config(d),study=E.profiles[cfg.type],S=E.scholar;
   const chapters=d.sections.filter(s=>s.items.length&&(kind==='whole'?!['refs','thanks'].includes(s.kind):s.id===d.current));
   open(K.kindNames[kind],`
@@ -128,8 +133,8 @@ const Advisor=(()=>{
    <div class="aiFields"><label class="field">模型<select id="useModel">${models.map(c=>opt(c.id,identify(c),activeId)).join('')}</select></label>
    <label class="field">上下文容量<select id="aiCap">${K.limits.map(n=>opt(n,n.toLocaleString('zh-CN')+' 字符',limit)).join('')}</select></label></div>
    <div class="hint" id="hostLabel"></div>
-   ${batch?'<label class="check"><input id="aiAgain" type="checkbox">包含已有 AI 建议的未确认段落</label>':''}
-   ${batch?'<label class="check"><input id="aiChapters" type="checkbox" '+(kind==='chapter'?'checked':'')+'>同时生成章节分析（'+chapters.length+' 章，每章另计 1 次请求）</label>':''}
+   ${batch&&kind!=='increment'?'<label class="check"><input id="aiAgain" type="checkbox">包含已有 AI 建议的未确认段落</label>':''}
+   ${batch&&kind!=='increment'?'<label class="check"><input id="aiChapters" type="checkbox" '+(kind==='chapter'?'checked':'')+'>同时生成章节分析（'+chapters.length+' 章，每章另计 1 次请求）</label>':''}
    ${!logic&&!section?'<label class="check"><input id="aiFollow" type="checkbox">在现有建议稿上继续润色</label>':''}
    <div class="aiPlan" id="planBox"></div>
    <details class="sending"><summary>查看发送内容</summary><div id="docPreview"></div></details>
@@ -158,7 +163,9 @@ const Advisor=(()=>{
     $('#docPreview').innerHTML='<div class="guidePreview">'+esc(S.prompt(cfg,guides.map(s=>s.kind),logic||onlyReports?'section':'review')+'\n'+study.focus+'\n'+guides.filter(s=>s.guide).map(s=>s.name+'　'+s.guide).join('\n'))+'</div>'+$('#docPreview').innerHTML;
     const n=source.reduce((sum,x)=>sum+x.t.length,0),calls=plan.mapCalls+plan.finalCalls;
     $('#planBox').innerHTML='<b>全文 '+n.toLocaleString('zh-CN')+' 字符 · '+source.length+' 段'+(logic?'':(targets.length?' · 逐段审阅 '+targets.length+' 段':'')+(reports.length?' · 分析 '+reports.length+' 章':''))+'</b><p>'+(plan.layered?'分为 '+plan.pieces.length+' 块提取全文证据，再结合相关原句审阅。':'每次请求均附上完整论文文本。')+'预计 '+(plan.layered?'最多 ':'')+calls+' 次请求，已缓存的同版本证据会复用。'+(batch?'已确认的段落不改动。'+(kind==='whole'?'参考文献和致谢仅作为上下文。':'')+'':'')+'</p>';
-    prepared={...data,kind,id,terms,cfg,profile:study,active,plan,reports};
+    $('#planBox').innerHTML+='<p>'+esc(Usage.forecast(active.model,calls,Math.min(cap,K.size(source))))+' · 费率及预算见审阅工具</p>';
+    if(kind==='increment')$('#planBox').innerHTML+='<div class="incrementList">'+Lab.delta(d).map(r=>esc(E.place(r)+' · '+r.reason)).join('<br>')+'</div>';
+    prepared={...data,kind,id,terms,cfg,profile:study,active,plan,reports,signatures:Lab.fingerprints(d)};
    }catch(e){prepared=null;$('#planBox').textContent=e.message}
   }
   dl().querySelectorAll('select,#aiAgain,#aiFollow,#aiChapters').forEach(x=>x.onchange=show);
@@ -219,7 +226,7 @@ const Advisor=(()=>{
    const caution=s.kind==='refs'&&raw!==row.draft?'参考文献著录内容有变化':K.caution(raw,row.draft,data.terms,d.style);
    E.saveVersion(p,'AI 审阅前');
    const evidence=row.refs?.length?row.refs:(row.issues[0]?.refs||[]);
-   p.ai={...stage,...(row.analysis?{analysis:row.analysis}:{}),refs:toRefs(evidence,data),issues:importIssues(row.issues,data,stage,p.id)};
+   p.ai={...stage,signature:data.signatures?.get(p.id),...(row.analysis?{analysis:row.analysis}:{}),refs:toRefs(evidence,data),issues:importIssues(row.issues,data,stage,p.id)};
    p.draft=row.draft;p.notes=row.notes;p.status='ready';
    if(p.ai.refs.length<evidence.length)p.notes=[...p.notes,E.note('引文待核','部分依据未能逐字匹配原文，已隐藏未匹配的定位。请核查段落与引语。')];
    if(caution){
@@ -338,6 +345,7 @@ const Advisor=(()=>{
  }
  async function act(action,id,el){
   try{
+   if(action.startsWith('consult-')){start(action,id);return}
    switch(action){
     case 'settings':afterConnect=null;settings();break;
     case 'retrySettings':await refresh();settings();break;
@@ -353,13 +361,13 @@ const Advisor=(()=>{
      summaries.clear();settings();break;
     case 'close':afterConnect=null;hide();break;
     case 'stop':job?.controller.abort();el.disabled=true;break;
-    case 'scope':menu(el,[['ai-section','ScanText','只分析本章'],['ai-chapter','Sparkles','AI 审阅本章'],['ai-whole','BookOpenCheck','全文逐段审阅'],['ai-logic','GitFork','全文逻辑审查与提炼'],null,['batch','SpellCheck','本地规则润色本章']]);break;
-    case 'section':case 'chapter':case 'one':case 'whole':case 'logic':start(action,id);break;
+    case 'scope':menu(el,[['ai-section','ScanText','只分析本章'],['ai-chapter','Sparkles','AI 审阅本章'],['ai-whole','BookOpenCheck','全文逐段审阅'],['ai-increment','RefreshCcw','增量审阅'],['studio','GraduationCap','专家评审与答辩','experts'],['ai-logic','GitFork','全文逻辑审查与提炼'],null,['batch','SpellCheck','本地规则润色本章']]);break;
+    case 'increment':case 'section':case 'chapter':case 'one':case 'whole':case 'logic':start(action,id);break;
     case 'copyReport':copyText(d.aiReport.overview.map(x=>'【'+x.label+'】'+x.text).join('\n\n'));break;
     case 'reports':previous();break;
     case 'heldEdit':{const r=byId(id);editText(r,'draft');const area=$dlg.querySelector('textarea');area.value=r.p.ai.held;area.oninput();break}
    }
   }catch(e){if(dl().open)error(e.message);else toast(e.message,false)}
  }
- return {init,act,settingButton,drawStatus,paragraph,held,report,online:true,busy:()=>!!job};
+ return {init,act,settingButton,drawStatus,paragraph,held,report,online:true,profiles:()=>models.map(x=>x.model),busy:()=>!!job};
 })();

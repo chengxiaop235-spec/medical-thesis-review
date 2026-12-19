@@ -90,16 +90,28 @@ const patterns=[
 ];
 const infer=name=>patterns.find(([,rx])=>rx.test(name))?.[0]||'extra';
 const role=k=>Object.hasOwn(roles,k)?roles[k]:roles.extra;
-const styles={nature:'Nature Polish',standard:'基础校润'};
-const style=d=>d.style==='standard'?'standard':'nature';
+const styles={nature:'Nature Polish',standard:'基础校润',journal:'中文核心期刊',master:'硕士学位论文',phd:'博士学位论文',sci:'SCI 投稿预审',light:'保守润色',deep:'深度润色',translate:'学术翻译'};
+const style=d=>Object.hasOwn(styles,d.style)?d.style:'nature';
+const directions={
+ journal:'按中文学术论文的题文对应、概念界定、论证顺序、引文归属和书面语规范审读。删去口号与泛化判断，动宾搭配准确，不虚构某一期刊的稿约。',
+ master:'检查研究问题、方法训练、样本或材料来源、结果复核、独立完成的工作和结论范围。指出盲审可能质疑的一处跳步，给出可在答辩中核对的证据位置。',
+ phd:'审视理论贡献、相对于既有研究的增量、关键前提、替代解释与外部有效性。区分新结果和原创理论，追查跨章论证是否闭合，严禁夸大优先权。',
+ sci:'按照国际期刊外审顺序检查问题的普遍意义、方法可复核性、关键对照、不确定性、陈述与图表编号一致性、限制及报告透明度。按主要问题和次要问题区分，勿承诺录用。',
+ light:'最小改动。仅修正明确的语病、错字、标点或无歧义的重复。保留作者句序、语气、术语和段落结构。没有硬伤时逐字保留。',
+ deep:'允许在本段内重排、拆分或合并句子。把主题句、证据、限定和过渡组织成递进论证。逐项核对信息完整性，不跨段借用事实，解释结构改动。',
+ translate:'仅对目标段做中英双向学术翻译。中文主文译为学术英语，英文主文译为正式中文。整段统一目标语并对齐全文术语。保留数字、公式、参考文献编号、缩写与直接引语。参考文献原样保留。诊断与理由使用中文。'
+};
 const core='你是跨学科论文审稿人和学术编辑。沿用原段语言与正式学术语体，中文段落用中文，英文段落用英文，分析和建议理由用简体中文。依据作者提供的资料判断，尊重学科惯例。保留作者的论点、否定和限定、原始数字、单位、专名、术语、变量、公式、代码、原始引语、引文归属和编号。不要虚构方法、证据、文献、贡献、伦理批准或因果关系。不替作者创设核心主张。矛盾未解决时，各处保留各自的数值、量纲、组别和时点，在意见中并列两处证据，请作者裁定。不得将“未发现差异”改成“没有作用”，也不要凭一项指标概括全部表现。';
 const nature='Nature Polish 写作指引\n先判断文章类型和读者需要解决的问题，再判断本章功能和每段的必要性。结合前后段确定本段承担的任务，核对主张、依据、推理、适用边界与过渡。指出最重要的一处缺口及它对读者理解的影响，再动笔。\n每段突出一个中心意思，让关键发现或论点与最有力的支撑相邻。使前文已知信息自然引出新信息。压缩重复背景、空泛评价与多余套话，保留不利证据和必要限定。根据证据强度选择动词，区分观察、解释和推测。统一全文术语及缩写，保持学科内的概念差异。\n中文理清主谓与逻辑关系，英文优先清楚的主语和具体动词，拆分负担过重的长句。先解决原文内部可修复的结构问题，再校润句子。若发现证据不足以支撑原句的强度，直接在建议稿中收窄措辞至证据允许的范围，不要只在意见中提醒。建议移动、拆分或补证时写明位置和原因。润色稿只改当前段，不能越段代写，也不能以语言美化掩盖证据不足。';
 const standard='基础校润\n保持句序、论证结构和作者语气，仅改语法、歧义、指代和冗余。把逻辑断点、论证取舍和需作者判断的内容仅写在诊断和改进意见中。建议稿保留原句的论断强度和范围，不替作者改论点。';
 function prompt(cfg={},kinds=[],task='review'){
  const field=Object.hasOwn(fields,cfg.domain)&&cfg.domain!=='auto'?cfg.domain:'general';
  const list=[...new Set(kinds)].map(k=>role(k));
- return [core,style(cfg)==='nature'?nature:standard,'学科重点 · '+fields[field].slice(0,2).join('　'),
- ...list.map(([name,guide])=>'【'+name+'】'+guide),
+ const key=style(cfg);
+ const editorial=key==='nature'?nature:key==='standard'?standard:styles[key]+'\n'+directions[key];
+ const base=key==='translate'&&task==='review'?core.replace('沿用原段语言与正式学术语体，中文段落用中文，英文段落用英文','仅在建议稿中切换中英文，保留正式学术语体'):core;
+ return [base,key==='translate'&&task!=='review'?'学术翻译 · 章节与全文分析仅对照双语术语与证据，报告使用中文。逐段审阅时将中文译为英文、英文译为中文。':editorial,'学科重点 · '+fields[field].slice(0,2).join('　'),
+ ...list.map(([name,guide])=>'【'+name+'】'+(key==='translate'?guide.replace('保持英文','核实术语译法'):guide)),
  task==='review'?'按每一目标段的章节类型和实际作用分别审查。说明本段的作用，引用具体词句说明问题或保留依据，给出可执行的改法及完整建议稿。若段落已合适，具体说明原因。':'按原文提供的证据定位问题，不直接改动段落。'].join('\n\n');
 }
 // Choose one substantive question for a paragraph, independently of its position.

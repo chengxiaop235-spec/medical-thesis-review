@@ -1,0 +1,164 @@
+/* Review instruments share the editor's typography and the chapter illustration. */
+.tinyTab,.studioMobile,.readerOff{display:none}
+.toolEntry,.tourLink{color:#245bcf;gap:7px}
+.toolEntry{height:35px;border:1px solid #d6e4ff;border-radius:9px;padding:0 12px;font-size:.87rem;background:#f3f7ff}
+.toolEntry.active,.toolEntry:hover{background:#e4edff;border-color:#a6c1fa}
+.tourLink{font-size:.76rem;gap:4px;font-weight:500;margin-left:auto;margin-right:6px}
+.tourLink svg{width:14px}
+.tools .diffBtn,.tools .askBtn{color:#315eac}
+.paperDesk .docItem{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.studio,.labBlock,.labEntry,.labReceipt,.labTodo,.labIssue,.miniPaper,.deltaChoice,.changeLine,.adviceText{overflow-wrap:anywhere;min-width:0}
+.studioMenu{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+.studioMenu button{gap:7px;height:36px;padding:0 clamp(8px,1vw,17px);border-radius:10px;color:#425d83}
+.studioMenu .active,.studioMenu button:hover{background:#e1ebff;color:#144fca}
+.studioMenu .active{font-weight:650}
+.studioMenu svg{width:16px}
+.labBlock .wrap,.labGroup,.presets{display:flex;flex-wrap:wrap;gap:10px}
+.labBlock h2{overflow-wrap:anywhere;min-width:0}
+.labGroup{margin-top:13px}
+.labEntries{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:17px 0}
+.labEntry,.labReceipt{background:#fff;white-space:normal;line-height:1.55;color:var(--ink);text-align:left;display:flex;align-items:center;justify-content:start;width:100%;gap:14px}
+.labEntry{box-shadow:var(--shadow);padding:21px 17px;border:1px solid var(--line);border-radius:15px}
+.labEntry:hover{border-color:#9ebdf8;box-shadow:0 5px 18px #1c5bbe0c}
+.labEntry i{display:grid;place-items:center;flex:none;border:1px solid #d8e6ff;width:41px;height:41px;border-radius:12px;background:#f1f6ff;color:var(--blue)}
+.labEntry>svg,.labReceipt>svg{margin-left:auto;color:#839bbc}
+.labEntry b{font-size:1rem}
+.labEntry small,.labReceipt small,.labMetrics span{font-size:.82rem;display:block;margin-top:5px;color:var(--muted);font-weight:400}
+.labReceipt,.labTodo,.adviceText{padding:15px 0;border-bottom:1px solid var(--line)}
+.labReceipt div{flex:0 0 28%}
+.labReceipt span{color:var(--muted)}
+.labMetrics{margin:17px 0 2px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.labMetrics>*{min-width:0;padding:14px 19px;border-radius:13px;background:#f5f8ff;text-align:left;display:block;font-size:.85rem;color:var(--muted);white-space:normal}
+.labMetrics button:hover{background:#ecf2ff}
+.labMetrics strong{display:block;font-size:clamp(1rem,1.55vw,1.46rem);color:#194397;line-height:1.45}
+.labTodo{display:flex;align-items:center;gap:12px;font-size:.92rem;flex-wrap:wrap}
+.labTodo span:not(.pill){flex:1}
+.labTodo:last-child,.labReceipt:last-child{border-bottom:0}
+.labFilters{flex-wrap:wrap;gap:6px}
+.labIssue{margin-top:20px}
+.labIssue .issue{padding:8px 0 15px}
+.rubric{display:grid;gap:10px;margin-top:15px}
+.rubric details,.studio details,.adviceText{box-shadow:none;min-width:0}
+.rubric summary,.studio details summary{padding:14px 16px;color:var(--ink);font-weight:600;line-height:1.7}
+.rubric summary .pill{margin-left:12px}
+.rubric .reading{padding:0 16px 15px}
+.evidenceLine{margin:14px 0;padding:16px;border-radius:12px;background:#f6f9ff;line-height:1.85}
+.evidenceLine p,.adviceText p,.miniPaper p,.changeLine p{white-space:pre-wrap;margin:.6em 0 0}
+.mind{display:flex;gap:21px;margin:23px 0 3px}
+.node{position:relative;padding:14px 5px;flex:1;min-width:0;display:grid;gap:9px;justify-items:center;white-space:normal;background:white;border:1px solid var(--line);border-radius:12px;color:var(--ink)}
+.node small{font:600 .86rem var(--serif);color:var(--muted)}
+.node:not(:last-child):after{content:"→";position:absolute;right:-18px;top:40%;color:#6891ca}
+.node[aria-pressed=true],.node:hover{border-color:#88adff;background:#f1f5ff;color:var(--blue)}
+.node span{font-size:.76rem;color:#157b67}
+.node.n1 span{color:#976004}.node.n2 span{color:#b13b38}
+.node span:before{content:"";display:inline-block;background:currentColor;width:6px;height:6px;border-radius:50%;margin:0 4px 2px 0}
+.changeLine,.miniPaper,.adviceText{padding:15px 17px;line-height:1.8;margin:14px 0;background:#f6f9ff;border-radius:12px;color:var(--ink);font-size:.945rem}
+.adviceText{border:0}
+.adviceText small{color:var(--muted)}
+.changeLine p:first-child,.miniPaper p:first-child{margin:0}
+.deltaChoice{display:flex;align-items:baseline;gap:10px;padding:11px 3px;line-height:1.75;border-top:1px solid var(--line);cursor:pointer}
+.deltaChoice span{white-space:pre-wrap;flex:1}
+.deltaChoice strong{color:var(--blue);font-weight:500;font-size:.82rem;flex:none}
+.deltaChoice:has(input:not(:checked)) strong{color:var(--muted)}
+.deltaChoice input,.labGroup input{accent-color:var(--blue)}
+.changeLine del,.deltaChoice del{background:#fff0ed;color:#b62d2c;text-decoration-thickness:1.5px}
+.changeLine ins,.deltaChoice ins{background:#deebff;color:#1f55c2;text-decoration:none;border-bottom:1px solid #548bef}
+#pickWarning:empty{display:none}
+#wordPreview,#compared{margin-top:15px}
+#compared details{margin:12px 0}
+.studio input[type=file],#originalWord{font-size:.85rem;max-width:100%;margin-top:8px;min-width:0}
+.studio input[type=range]{width:100%;accent-color:var(--blue);padding:0}
+.labBlock .settingGrid{margin-top:16px}
+#recipients,#estimate,#docPreview{white-space:pre-line;overflow-wrap:anywhere}
+#estimate,.presets{margin:13px 0}
+.incrementList{max-height:150px;overflow:auto}
+.card .prose,.studio .prose{font-size:var(--reading-size,1rem);line-height:var(--reading-line,1.95)}
+.reader .topbar,.reader #sidebar,.reader .fold{display:none}
+.reader #layout{display:block;height:100%}
+.reader .readerOff{display:flex;color:var(--blue)}
+.reader #work{max-width:1500px}
+@media(max-width:1250px){
+ .tabset{gap:18px}#tabs{gap:13px}
+ .labEntries{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mind{gap:14px}.node:not(:last-child):after{right:-14px;font-size:12px}
+ .node{font-size:.82rem}
+}
+@media(max-width:1080px){
+ .toolEntry{padding:0 8px}.tabset{gap:12px}#tabs{gap:11px}
+ .studioMenu button{font-size:.83rem;gap:4px}
+ .labMetrics>*{padding:13px}
+ .labEntry{padding:16px 13px;gap:12px}
+ .cardHead .tools{gap:14px}
+ .mind{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+ .node:not(:last-child):after{display:none}
+}
+@media(max-width:955px){.studioMobile{display:flex}.sideTitle .tourLink{margin-left:auto}}
+@media(max-width:730px){
+ #tabs{gap:10px}
+ .toolEntry{font-size:.78rem;height:31px;gap:4px}
+ .toolEntry svg{width:15px}
+ .labMetrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .labEntries{gap:10px}
+ .labEntry i{height:33px;width:33px}.labEntry b{font-size:.92rem}.labEntry small{font-size:.78rem}
+ .labEntry>svg{display:none}
+ .labReceipt{flex-wrap:wrap;gap:5px}
+ .labReceipt div{flex:1 0 98%}.labReceipt>svg{display:none}
+ .studioMenu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:11px}
+ .studioMenu button{gap:3px;padding:0 4px;font-size:.79rem}
+ .studioMenu button svg{display:none}
+ .labBlock .btn.sm{font-size:.8rem;padding-inline:10px}
+ .cardHead .tools{gap:3px}
+ .cardHead .tools button{width:29px}
+ .cardHead .tools .ico{width:16px}
+ .labGroup,.labBlock .wrap{gap:7px}
+ .labTodo{font-size:.85rem;gap:7px}
+ .labTodo span:not(.pill){min-width:100px}
+}
+@media(max-width:515px){
+ .tabset{gap:7px;justify-content:space-between}
+ .tab span:not(.tinyTab){display:none}.tab .tinyTab{display:inline}
+ .tab{font-size:.87rem}
+ .labEntries{grid-template-columns:1fr}
+ .labEntry>svg{display:block}
+ .labEntry{padding:14px 17px}
+ .labBlock h2{font-size:1.06rem}
+ .mind{display:flex;flex-direction:column;gap:6px}
+ .node{display:flex;justify-content:flex-start;padding:9px 14px;gap:14px}
+ .node span{margin-left:auto}
+ .labFilters button{font-size:.78rem}
+ .deltaChoice{gap:6px}
+ .labIssue .issue .row.split{flex-wrap:wrap}
+}
+@media(max-width:360px){
+ .toolEntry span{display:none}
+ .cardHead .tools{gap:0}.cardHead .tools button{width:25px}
+ .studioMenu{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .cardHead .sub{display:none}
+}
+.night{color-scheme:dark;--ink:#dfebff;--line:#32435d;--page:#101a2a;--muted:#a6bbd9;--dim:#97aac5;--blue:#8fb6ff;--shadow:none;background:#101a2a;color:#dbe9ff}
+.night :is(.topbar,#tabs,.surface,.heading,#sidebar,dialog,.dlgHead,.dlgFoot,.cardHead,.cardFoot,.col,.studioMenu,.labEntry,.labReceipt,.node,.tabset,details,#menu,.chapterIntro,.lensBody,.reviewBar,.aiBox,.progress,.docLine,.viewModes,.pager .tool,.btn.white,.settingGrid input,.field input,.field textarea,.field select,#query,.filters button){background:#19273b;color:var(--ink);border-color:var(--line)}
+.night :is(.studioMenu,.reviewBar){background:var(--page)}
+.night main{background:var(--page)}
+.night .chapterIntro:before,.night .heading:before{opacity:.63;mix-blend-mode:screen;filter:invert(1) hue-rotate(180deg) saturate(1.6);mask-image:linear-gradient(90deg,transparent 12%,#000 76%)}
+.night :is(.chapter,.tool,.tools .ico,.colTitle>.ico,.proposed .colTitle>.ico,.reasons .colTitle>.ico,.pager .tool,.brand,.sideTitle .ico){color:#aaccfc}
+.sideTitle>span{white-space:nowrap}
+@media(min-width:956px) and (max-width:1130px){.sideTitle .tourLink svg{display:none}.sideTitle{margin-inline:6px 0}.sideTitle .tourLink{margin-right:2px}}
+@media(max-height:680px) and (max-width:955px){.openSide #sidebar{overflow-y:auto}.openSide #chapters{min-height:126px}}
+.deltaChoice small{color:var(--muted);font-size:.86rem}
+.night .brand img{opacity:.96}
+.night :is(h1,h2,h3,h4,p,small,summary,.colTitle,.row,.label,.field,.plain,.chapter,.chapter span,.tab,.meta,.tools,.prose,.state,.completion,.sideTitle,.picker,.tag,.location,.sectionTitle,.filter,.reading,.reason,.hint,.description,.help,.picker b,.brand strong,.studyPicker,.legends,.proposed .colTitle,.evidence,.chapter small,.lensBody summary b,.lensBody summary span,.point strong,.paraReview summary,.labMetrics strong,.lensMeta,.guide,.lensButtons button,.toggle,.viewModes button,.studioMenu button,.labEntry b,.labReceipt b,.filters button,.diffBtn,.askBtn){color:#dbe9ff}
+.night :is(.modelSettings,.proposed,.location,.aiAction,.chapter.active,.filters .selected,.progress,.viewModes button[aria-pressed=true],.searchBtn,.searchBtn kbd,.toolEntry,.tourLink,.notice,.warning,.aiPlan,.aiInfo,.miniPaper,.pendingText,.paraReview summary,.evidenceLine,.changeLine,.adviceText,.labEntry i,.labMetrics>*,.evidence,.pill,.studioMenu button.active,.node[aria-pressed=true],.tag,.result:hover,.chapter:hover,#menu button:hover,.studyPicker:hover,.lensButtons .btn,.resume,.aiAttribution,.visitorNotice,.chain button,.chip,.profileMobile){background:#233854;color:#c4dcff;border-color:#3a5275}
+.night :is(.tab.active,.text,.lensBody summary,.polishLink,.tourLink,.aiAttribution,.footMeta button,.node.n0 span,.btn.aiAction){color:#99c2ff}
+.night .node.n1 span{color:#ffd78b}.night .node.n2 span{color:#ffafab}
+.night .btn.blue{background:#245edb;color:white}.night .pill.orange{color:#ffce8b}.night .percent strong{color:#122e51}
+.night mark,.night ins{background:#284d7e;color:#c5e0ff}
+.night del{background:#512d3b;color:#ffadb4}
+.night :is(.brand,.identity,.row,.col,.point,.notes,.aiRefs,.dlgBody,.cardHead,.cardFoot,.labBlock,.reading,.notice,.guide,.prose) :is(b,strong,span,small,label,p,div){border-color:#364b66}
+.night button:hover{color:#9ac6ff}
+.night :is(.reading,.reason,.row,.guide,.point,.aiBox,.chapterOpinion,.dlgBody,.filters) :is(.field,.reasonText,.meta,.label,.description,.notice,.check,.prose,.hint,small){color:#c3d7f4}
+.night :is(.lensBody,.lensBody[open] summary,.chapterOpinion,.paraReview,.paraReview[open],.aiRunning,.guide,.dlgBody,.question,.chain,.promptSheet,.docItem,.docItem:hover,.result,.drop,.settingGrid,.aiInfo,.docLine,.reasonEdit){background-color:#19273b;color:#dbe9ff}
+.night .dlgBody :is(textarea,input,select){background-color:#132137;color:#dce9ff}
+.night .lensBody summary:hover,.night .tab:hover,.night .paraReview summary:hover{background:#243d5c}
+.night .resume{background:#245edb;color:white}
+.night .percent strong{background:#e9f2ff}
+.night .labMetrics button:hover{background:#2b4565}

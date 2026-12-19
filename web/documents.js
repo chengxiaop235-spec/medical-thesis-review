@@ -11,6 +11,7 @@ function restore(text){
  const notes=n=>(n||[]).map(x=>({tag:str(x.tag,40),detail:str(x.detail)}));
  const refs=a=>(Array.isArray(a)?a:[]).slice(0,5).map(v=>({id:str(v.id,90),quote:str(v.quote,200)})).filter(v=>/^[\w-]+$/.test(v.id));
  const ai=v=>!v?null:{
+  ...(/^[a-z0-9]+-[a-z0-9]+$/.test(v.signature||'')?{signature:str(v.signature,50)}:{}),
   ...(v.analysis?{analysis:{role:str(v.analysis.role,160),diagnosis:str(v.analysis.diagnosis,1000),action:str(v.analysis.action,1000)}}:{}),
   model:str(v.model,230),stamp:str(v.stamp,60),time:Number(v.time)||Date.now(),mode:str(v.mode||'',80),refs:refs(v.refs),held:str(v.held||'',18000),
   issues:(v.issues||[]).slice(0,16).filter(x=>/^c[a-z0-9]+$/.test(x.id)).map(x=>({id:str(x.id,90),cat:str(x.cat,40),label:str(x.label,200),detail:str(x.detail,1600),level:x.level==='重点'?'重点':'提醒',refs:refs(x.refs)})),
@@ -27,12 +28,14 @@ function restore(text){
   items:s.items.map(p=>{
    const item={...stage(p),id:id(p.id),history:(p.history||[]).map(x=>({...stage(x),action:str(x.action,90),time:+x.time||Date.now()})),
    flags:(p.flags||[]).map(f=>({id:id(f.id),label:str(f.label,200),detail:str(f.detail),done:!!f.done}))};
+   if(p.sourceRaw)item.sourceRaw=str(p.sourceRaw);
    if(p.seed)item.seed={raw:str(p.seed.raw),draft:str(p.seed.draft),notes:notes(p.seed.notes)};
    return item;
   })
  }));
  paper.current=paper.sections.find(s=>s.id===d.current)?.id||paper.sections[0].id;
  paper.terms=(d.terms||[]).slice(0,300).map(v=>str(v,100));
+ if(Array.isArray(d.consults))paper.consults=d.consults.slice(0,40).filter(x=>x&&Array.isArray(x.overview)&&x.overview.length&&['journal','master','phd','quality','reason','wording','second','synthesis','defense','ask'].includes(x.mission)).map(x=>({...ai(x),mission:x.mission,group:str(x.group||'',90),target:str(x.target||'',90),question:str(x.question||'',700),draft:str(x.draft||'',18000)}));
  if(d.aiReport)paper.aiReport=ai(d.aiReport);
  if(d.aiArchive)paper.aiArchive=d.aiArchive.slice(0,5).map(ai).filter(Boolean);
  paper.checks=Object.fromEntries(Object.entries(d.checks||{}).filter(([k,v])=>/^c[a-z0-9]+$/.test(k)&&v===true));
@@ -137,7 +140,11 @@ async function readFile(file){
  if(!file||file.size>70*1024*1024)throw Error('请选择 70 MB 以内的 DOCX、TXT、MD 或 JSON。');
  const name=file.name.replace(/\.[^.]+$/,'').slice(0,150);
  if(/\.json$/i.test(file.name))return restore(await file.text());
- if(/\.docx$/i.test(file.name))return parse(await wordLines(await file.arrayBuffer()),name);
+ if(/\.docx$/i.test(file.name)){
+  const doc=parse(await wordLines(await file.arrayBuffer()),name);
+  for(const {p} of E.all(doc))p.sourceRaw=p.raw;
+  return doc;
+ }
  if(/\.(txt|md)$/i.test(file.name))return parse((await file.text()).split(/[\r\n]+/),name);
  throw Error('请选择 DOCX、TXT、MD 或研墨 JSON 备份。');
 }
@@ -148,7 +155,7 @@ function zip(entries){
  function header(n){const a=new Uint8Array(n),v=new DataView(a.buffer);return [a,(o,b)=>v.setUint16(o,b,true),(o,b)=>v.setUint32(o,b,true)]}
  const table=Array.from({length:256},(_,c)=>{for(let i=0;i<8;i++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0});
  for(const [path,data]of Object.entries(entries)){
-  const n=enc.encode(path),b=enc.encode(data);let crc=0xffffffff;
+  const n=enc.encode(path),b=typeof data==='string'?enc.encode(data):data;let crc=0xffffffff;
   for(const v of b)crc=(crc>>>8)^table[(crc^v)&255];
   crc=(crc^0xffffffff)>>>0;
   const [h,u,w]=header(30);w(0,0x04034b50);u(4,20);u(12,0x5a21);w(14,crc);w(18,b.length);w(22,b.length);u(26,n.length);
@@ -210,6 +217,6 @@ function download(d,kind){
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name+(json?'_审阅备份.json':report?'_三栏对照稿.docx':'_正文稿.docx');
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
-return {backup,restore,readFile,word,parse,wordLines,download};
+return {backup,restore,readFile,word,parse,wordLines,download,zip};
 })();
 if(typeof module!=='undefined')module.exports=Manuscript;

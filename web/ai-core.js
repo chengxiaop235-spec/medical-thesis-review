@@ -35,7 +35,7 @@ const AIKit=(()=>{
  }
  const size=o=>JSON.stringify(o).length;
  const hash=async t=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t))),x=>x.toString(16).padStart(2,'0')).join('');
- const kindNames={section:'AI 章节分析',one:'AI 审阅本段',chapter:'AI 审阅本章',whole:'全文逐段审阅',logic:'全文逻辑审查与中心提炼'};
+ const kindNames={increment:'增量审阅',section:'AI 章节分析',one:'AI 审阅本段',chapter:'AI 审阅本章',whole:'全文逐段审阅',logic:'全文逻辑审查与中心提炼'};
  const limits=[8000,16000,32000,64000,120000,200000];
  function units(rows,cap){
   const blocks=[];let part=[],weight=2;

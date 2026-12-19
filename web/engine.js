@@ -370,12 +370,15 @@ function fromAI(d){
    hits.push({...item,refs,quotes:item.refs,cat:'AI · '+item.cat,auto:true,ai:true,stale:group.stamp!==stampNow,done:!!d.checks[item.id]});
   }
  };
- add(d.aiReport);for(const s of d.sections)add(s.analysis);for(const r of rows)add(r.p.ai,r);
+ add(d.aiReport);
+ for(const v of d.consults||[])if(v.stamp===stampNow)add(v,index.get(v.target));
+ for(const s of d.sections)add(s.analysis);for(const r of rows)add(r.p.ai,r);
  return hits;
 }
 function issues(d){
  const manual=all(d).flatMap(r=>r.p.flags.map(f=>({...f,refs:[r],cat:'手动标记',auto:false})));
- return [...manual,...fromAI(d),...analyze(d)];
+ const hits=[...manual,...fromAI(d),...analyze(d),...(typeof Lab==='undefined'?[]:Lab.checks(d))];
+ return [...new Map(hits.map(x=>[x.id,x])).values()];
 }
 function extract(d){
  const rows=body(d),sub=(...k)=>rows.filter(r=>k.includes(r.s.kind));

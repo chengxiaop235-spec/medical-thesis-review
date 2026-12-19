@@ -6,7 +6,7 @@ import {createHash,randomBytes} from 'node:crypto';
 const local=readFileSync('docs/local.html','utf8');
 const home=readFileSync('docs/index.html','utf8');
 const scripts=Array.from(local.matchAll(/<script>\s*([\s\S]*?)<\/script>/gi),x=>x[1]);
-assert.equal(scripts.length,6);
+assert.equal(scripts.length,9);
 assert(local.includes("connect-src 'none'")&&!local.includes('fetch('));
 assert(!local.includes('API 密钥'));
 assert(home.includes('href="./local.html"')&&home.includes('href="./review.html"'));

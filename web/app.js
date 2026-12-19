@@ -80,6 +80,7 @@ function status(){
  const el=$('#saved');if(el)el.innerHTML=saveOK?ico('CloudCheck',19)+'<span>已保存至本地</span>':ico('CloudOff',19)+'<span>保存失败，请导出</span>';
 }
 function persist(del){
+ if(del)try{localStorage.removeItem(prefs+'-at-'+del)}catch{}
  savePrefs();
  const error=()=>{saveOK=false;status();toast('浏览器未能保存，请导出 JSON 备份。',false)};
  if(db){
@@ -105,8 +106,9 @@ function update(msg,top=false){
  d.updated=Date.now();cache=null;persist();render(top);if(msg)toast(msg);
 }
 function selectPaper(p){
+ Studio.remember();
  if(!docs.includes(p))docs.push(p);
- d=p;page='edit';filter='all';flagsFilter='open';undoTrash=null;cache=null;close();persist();render(true);
+ d=p;page='edit';filter='all';flagsFilter='open';undoTrash=null;cache=null;close();persist();render(true);Studio.restore();
 }
 function toast(msg,ok=true,undo=false){
  const t=$('#message');clearTimeout(msgTimer);
@@ -146,17 +148,19 @@ function render(top=false){
   </div>
   <button type="button" class="resume" data-act="resume">${total?done<total?'继续审阅':'查看全文逻辑':'录入原文'}${ico('ChevronRight',16)}</button>
  </div>
- <div class="sideTitle"><span>论文目录</span>${tool('newSection','Plus','新增章节')}</div>
+ <div class="sideTitle"><span>论文目录</span>${d.demo?button('lab-tour','BookOpen','新手演示','tourLink','0'):''}${tool('newSection','Plus','新增章节')}</div>
  <div id="chapters">${d.sections.map(s=>{
   const n=s.items.filter(E.done).length,full=n&&n===s.items.length;
   const active=page==='edit'&&s.id===d.current;
   return `<button type="button" class="chapter ${active?'active':''}" ${active?'aria-current="true"':''} data-act="section" data-id="${s.id}" title="${esc(s.name)} · 已完成 ${n} / ${s.items.length} 段">${ico(Object.hasOwn(chapterIcons,s.kind)?chapterIcons[s.kind]:'FileText',17)}<span>${esc(s.name)}</span><small>${full?ico('CircleCheck',16):n+' / '+s.items.length}</small></button>`;
  }).join('')}</div>
- <div class="sideBottom">${button('profile','Layers3',E.profiles[E.profile(d)].name,'plain profileMobile')}${button('search','Search','搜索全文','plain searchMobile')}${button('terms','ShieldCheck','学术术语库','plain')}${button('help','CircleQuestionMark','使用说明','plain')}</div>`;
- $('#tabs').innerHTML=`${sidebarControl()}<div class="tabset">${tabs.map(([key,icon,label])=>`<button data-act="page" data-id="${key}" class="tab ${page===key?'active':''}" ${page===key?'aria-current="page"':''}>${ico(icon,18)}<span>${label}</span>${key==='flags'&&issues?'<b>'+issues+'</b>':''}</button>`).join('')}</div><button class="searchBtn" data-act="search" aria-label="搜索全文" title="搜索全文 (Ctrl+K)">${ico('Search',18)}<span>搜索全文</span><kbd>Ctrl K</kbd></button>`;
+ <div class="sideBottom">${button('profile','Layers3',E.profiles[E.profile(d)].name,'plain profileMobile')}${button('search','Search','搜索全文','plain searchMobile')}${button('terms','ShieldCheck','学术术语库','plain')}${button('studio','LayoutGrid','审阅工具','plain studioMobile','overview')}${button('help','CircleQuestionMark','使用说明','plain')}</div>`;
+ $('#tabs').innerHTML=`${sidebarControl()}${tool('lab-readerOff','Minimize2','退出沉浸阅读','','readerOff')}<div class="tabset">${tabs.map(([key,icon,label])=>`<button data-act="page" data-id="${key}" class="tab ${page===key?'active':''}" ${page===key?'aria-current="page"':''}>${ico(icon,18)}<span>${label}</span><span class="tinyTab">${({edit:'审阅',logic:'逻辑',summary:'提炼',flags:'问题'})[key]}</span>${key==='flags'&&issues?'<b>'+issues+'</b>':''}</button>`).join('')}</div><button class="toolEntry ${page==='tools'?'active':''}" data-act="studio" data-id="overview" aria-label="审阅工具">${ico('LayoutGrid',17)}<span>审阅工具</span></button><button class="searchBtn" data-act="search" aria-label="搜索全文" title="搜索全文 (Ctrl+K)">${ico('Search',18)}<span>搜索全文</span><kbd>Ctrl K</kbd></button>`;
  const y=scrollBox.scrollTop;
  const prevId=single&&page==='edit'?focused.get(d.current):null;
- $('#work').innerHTML=({edit:renderEditor,logic:renderLogic,summary:renderSummary,flags:renderFlags}[page])();
+ $('#work').innerHTML=({edit:renderEditor,logic:renderLogic,summary:renderSummary,flags:renderFlags,tools:Studio.view}[page])();
+ Studio.attach();
+ if(page==='edit'&&scrollBox.querySelector)Studio.scheduled();
  scrollBox.scrollTop=top||(prevId&&prevId!==focused.get(d.current))?0:y;
  if(page==='edit')$('#chapters .active')?.scrollIntoView({block:'nearest'});
 }
@@ -200,7 +204,7 @@ function card(p,i){
  const label=(icon,title,actions)=>`<div class="colTitle">${ico(icon,18)}<b>${title}</b><div>${actions}</div></div>`;
  return `<article class="card surface" id="p-${id}">
  <div class="cardHead"><div class="row"><span class="accent"></span><h2>第 ${i+1} 段</h2>${tag(E.states[p.status],p.status+' state')}${p.sub?'<span class="sub" title="'+esc(p.sub)+'">'+esc(p.sub)+'</span>':''}</div>
- <div class="row tools">${button('mark','Flag',n?'已标记 '+n:'标记问题',n?'warn':'',id,'标记问题')}${button('history','History','历史记录','',id,'历史记录')}<i class="vline"></i>${tool('more','Ellipsis','更多操作',id)}</div></div>
+ <div class="row tools">${Advisor.online?button('ai-consult-ask','MessageSquareText','追问','askBtn',id,'追问本段'):''}${ready&&p.draft!==p.raw&&!p.ai?.held?button('lab-split','GitCompare','逐处采纳','diffBtn',id,'逐处采纳'):''}${button('mark','Flag',n?'已标记 '+n:'标记问题',n?'warn':'',id,'标记问题')}${button('history','History','历史记录','',id,'历史记录')}<i class="vline"></i>${tool('more','Ellipsis','更多操作',id)}</div></div>
  <div class="columns">
  <section class="col original">${label('FileText','原文',tool('editRaw','SquarePen','编辑原文',id))}
  <div class="prose">${esc(p.raw)}</div></section>
@@ -224,7 +228,7 @@ function renderLogic(){
  const path=d.sections.filter(s=>!['refs','thanks','appendix'].includes(s.kind));
  return header('全文逻辑审查',left.length+' 项待核对',button('refresh','RefreshCcw','本地复查','btn white')+button('ai-logic','Sparkles','AI 全文审查','btn blue'))+Advisor.report()+
  `<section class="surface block"><div class="row split wrap"><h2>研究主线</h2>${button('profile','Layers3',E.profiles[E.profile(d)].name,'location')}</div><p class="description">本次重点核对${esc(E.profiles[E.profile(d)].focus)}。未采纳的段落按原文审查。</p>
- <div class="chain">${path.map(s=>`<button data-act="section" data-id="${s.id}">${ico(s.items.length?'CircleCheck':'CircleDashed')}<b>${esc(s.name)}</b><span>${s.items.length?s.items.length+' 段':'待录入'}</span></button>`).join('')}</div></section>
+ <div class="row wrap labGroup">${button('studio','GitFork','打开逻辑图','btn white sm','logic')}${button('studio','ScanSearch','一致性与引文核对','btn white sm','checks')}</div><div class="chain">${path.map(s=>`<button data-act="section" data-id="${s.id}">${ico(s.items.length?'CircleCheck':'CircleDashed')}<b>${esc(s.name)}</b><span>${s.items.length?s.items.length+' 段':'待录入'}</span></button>`).join('')}</div></section>
  <section class="surface block"><h2>跨章节核对</h2><p class="description">本地规则持续核对文字线索。AI 审阅后带有 AI 标记的问题会一同列出。请对照原始数据核实。</p>
  ${hits.length?[...left,...hits.filter(x=>x.done)].map(issueHtml).join(''):'<div class="notice">'+ico('Info')+'当前没有检测到问题。请继续核对研究设计和原始资料。</div>'}</section>
  ${d.sections.some(s=>s.analysis)?'<section class="surface block"><h2>各章分析</h2>'+d.sections.filter(s=>s.analysis).map(s=>'<div class="digest"><h3>'+button('section','FileText',s.name,'location',s.id)+'</h3><div>'+esc(s.analysis.overview.at(-1)?.text||'')+(s.analysis.stamp!==E.stamp(d)?'（需更新）':'')+'</div></div>').join('')+'</section>':''}
@@ -239,7 +243,7 @@ function renderSummary(){
 }
 function renderFlags(){
  const all=getIssues(),hits=all.filter(x=>flagsFilter==='all'||(flagsFilter==='open'?!x.done:x.done));
- return header('问题清单',all.filter(x=>!x.done).length+' 项待处理',button('mark','Plus','标记问题','btn blue'))+
+ return header('问题清单',all.filter(x=>!x.done).length+' 项待处理',button('studio','ListTodo','按优先级查看','btn white','checks')+button('mark','Plus','标记问题','btn blue'))+
  `<section class="surface block"><div class="filters">${[['open','待处理'],['solved','已解决'],['all','全部']].map(([id,t])=>button('flagsFilter','',t,id===flagsFilter?'selected':'',id)).join('')}</div>
  ${hits.length?hits.map(issueHtml).join(''):'<div class="notice">'+ico('CircleCheck')+'当前没有符合条件的问题。</div>'}</section>`;
 }
@@ -331,7 +335,7 @@ function profileBox(selected='auto',showHint=true,source={}){
  <div id="specialtyBox" ${source.field==='custom'?'':'hidden'}><label class="field">自定义学科<input name="specialty" id="specialtyChoice" maxlength="80" placeholder="例如，景观考古学" value="${esc(source.specialty||'')}"></label></div>
  ${showHint?'<div class="hint" id="profileHint">'+esc(E.profiles[k].focus)+'</div>':''}
  <label class="field">润色风格<select name="style" id="styleChoice">${options(S.styles,S.style(source))}</select></label>
- <div class="hint">Nature Polish 先检查论证和证据，再润色句子。基础校润侧重语法与措辞。两种风格都保留原文语言。</div>`;
+ <div class="hint">Nature Polish 先检查论证和证据，再润色句子。基础校润侧重语法与措辞。学术翻译会在模型审阅时切换中英文，其他模式沿用原文语言。自定义审阅风格作用于模型提示词，本地规则仅作基础校润。</div>`;
 }
 function applySettings(paper,data){
  const field=data.get('field')||'auto',custom=data.get('specialty')?.trim()||'';
@@ -348,8 +352,8 @@ function changeProfile(){
  },true);
 }
 function paperDialog(){
- dialog('我的论文',`<div class="listBox">${docs.map(x=>`<div class="docLine"><button class="docItem" data-act="choose" data-id="${x.id}" type="button">${ico(x.id===d.id?'CircleCheck':'FileText',21)}<div><strong>${esc(x.name)} ${x.demo?tag('示例稿','sample'):''}</strong><small>${E.all(x).length} 段 · ${when(x.updated)}</small></div></button>${tool('rename','Pencil','重命名',x.id)}${tool('deletePaper','Trash2','删除论文',x.id)}</div>`).join('')}</div>
- <div class="row wrap">${button('new','Plus','新建论文','btn blue')}${button('import','Upload','导入论文','btn white')}${docs.some(p=>p.demo&&p.name==='城市树冠与夏季地表温度')?'':button('academicSample','BookOpen','通用示例','btn white')}${docs.some(p=>p.demo&&p.name==='医学学位论文')?'':button('sample','BookOpen','医学示例','btn white')}${docs.some(p=>p.demo&&p.name==='肝移植学位论文')?'':button('liverSample','BookOpen','肝移植示例','btn white')}</div>`+note('每篇论文独立保存于当前浏览器，清除网站数据前请先导出备份。'));
+ dialog('论文工作台',`<div class="listBox paperDesk">${[...docs].sort((a,b)=>b.updated-a.updated).map(x=>`<div class="docLine"><button class="docItem" data-act="choose" data-id="${x.id}" type="button">${ico(x.id===d.id?'CircleCheck':'FileText',21)}<div><strong>${esc(x.name)} ${x.demo?tag('示例稿','sample'):''}</strong><small>${E.all(x).filter(r=>E.done(r.p)).length} / ${E.all(x).length} 段已确认 · ${E.issues(x).filter(q=>!q.done).length} 个待办 · ${when(x.updated)}</small></div></button>${tool('rename','Pencil','重命名',x.id)}${tool('deletePaper','Trash2','删除论文',x.id)}</div>`).join('')}</div>
+ <div class="row wrap">${button('new','Plus','新建论文','btn blue')}${button('import','Upload','导入论文','btn white')}${docs.some(p=>p.demo&&p.name==='城市树冠与夏季地表温度')?'':button('academicSample','BookOpen','通用示例','btn white')}${docs.some(p=>p.demo&&p.name==='医学学位论文')?'':button('sample','BookOpen','医学示例','btn white')}${docs.some(p=>p.demo&&p.name==='肝移植学位论文')?'':button('liverSample','BookOpen','肝移植示例','btn white')}</div>`+note('每篇论文独立保存于当前浏览器，清除网站数据前请先导出备份。'),'',null,true);
 }
 function addText(){
  const s=current();
@@ -492,17 +496,19 @@ async function copyText(t){
 }
 function help(){
  dialog('使用说明',`<div class="guide">
- <h3>从自己的论文开始</h3><p>点击顶部论文名称新建或切换论文，也可以导入 Word、文本或 JSON 备份。示例稿仅展示操作，内容不作为研究依据。</p>
- <h3>选择学科与论文类型</h3><p>新建或导入时可指定学科与论文类型，也可自动识别。点击章名旁的菜单可以调整章节类型和本章要求。随后可在顶部或目录下方调整。本稿中的关键词与常用缩写会加入术语库，请核对同一缩写在不同学科中的定义。录入前请去除可识别个人的信息。</p><h3>Nature Polish</h3><p>点击「查看提示词」核对本章的写作指引，展开段落中的核对栏可查看本段要求。这是一套学术编辑风格，投稿请以目标期刊的要求为准。</p><h3>逐段润色</h3><p>选择章节，点击“新增段落”粘贴原文。新录入段落默认按本地语体和术语规则生成建议。导入长文后，可逐段或整章润色。三栏右上角均可编辑。</p>
+ <div class="row wrap labGroup">${button('lab-tour','BookOpen','新手演示','btn blue sm','0')}${button('studio','LayoutGrid','审阅工具','btn white sm','overview')}</div><h3>从自己的论文开始</h3><p>点击顶部论文名称新建或切换论文，也可以导入 Word、文本或 JSON 备份。示例稿仅展示操作，内容不作为研究依据。</p>
+ <h3>选择学科与论文类型</h3><p>新建或导入时可指定学科与论文类型，也可自动识别。点击章名旁的菜单可以调整章节类型和本章要求。随后可在顶部或目录下方调整。本稿中的关键词与常用缩写会加入术语库，请核对同一缩写在不同学科中的定义。录入前请去除可识别个人的信息。</p><h3>Nature Polish</h3><p>点击「查看提示词」核对本章的写作指引，展开段落中的核对栏可查看本段要求。这是一套学术编辑风格，投稿请以目标期刊的要求为准。</p><h3>逐段润色</h3><p>选择章节，点击“新增段落”粘贴原文。新录入段落默认按本地语体和术语规则生成建议。导入长文后，可逐段或整章润色。三栏右上角均可编辑。有差异时可点击「逐处采纳」，按单句或单处勾选并预览。点击右上角「审阅工具」可打开逻辑图、待办、版本对比和投稿检查。点击论文名称进入工作台。</p>
  <h3>逐段导航</h3><p>「连续」显示本章筛选出的全部段落。「单段」只看其中一段，点击左右箭头切换，或按 Alt + ↑ / ↓。目录上方的「继续审阅」会先找当前章第一处未完成的段落，再查下一章。电脑端可点击逐段审阅左侧的图标收起目录。</p>
  <h3>确认与回退</h3><p>“采纳修改”使用建议稿，“保留原文”沿用原始文字。两者都记入进度。修改后可在历史记录中恢复旧版本，未确认的建议不进入正文稿。</p>
  <h3>AI 全文审阅</h3><p>在模型设置中选择服务商，输入模型 ID 和密钥，测试成功后即可使用，刷新或关闭页面时将清除密钥。“AI 分析本章”只提供章节诊断。整章审阅可同时分析章节和各段，全文批量审阅可勾选附加章节报告。批量润色会跳过已确认段落，默认也跳过已生成 AI 建议的段落。AI 逻辑审查会同时生成中心提炼。长文分块时先提炼各块证据，再结合相关原句审阅。每次开始前请确认材料已脱敏并检查模型调用成本。</p>
  <h3>审查范围</h3><p>全文逻辑审查按文字线索核对章节、术语、数字及时间顺序，中心内容提炼摘取关键原句。规则无法验证原始数据、引文真实性或专业推论，需由作者核实。</p>
- <h3>保存与备份</h3><p>稿件、问题和审阅结果保存在当前浏览器。同一浏览器配置下的其他使用者可能看见这些稿件，请避免使用公用电脑。AI 审阅前请对稿件脱敏。确认后，浏览器向所选模型接口直接提交全文上下文，服务商的数据处理和计费规则以对应条款为准。密钥仅在当前页面使用，不写入稿件或备份。跨设备、清理缓存或更换浏览器前，请导出 JSON 备份。Word 导出用于审阅正文，不保留原文档版式与图表。</p></div>`);
+ <h3>保存与备份</h3><p>稿件、问题和审阅结果保存在当前浏览器。同一浏览器配置下的其他使用者可能看见这些稿件，请避免使用公用电脑。AI 审阅前请对稿件脱敏。确认后，浏览器向所选模型接口直接提交全文上下文，服务商的数据处理和计费规则以对应条款为准。密钥仅在当前页面使用，不写入稿件或备份。跨设备、清理缓存或更换浏览器前，请导出 JSON 备份。三栏稿和正文稿只导出文字。需要原版式时，选择「原格式修订副本」并重新指定原始 DOCX，核实回填与跳过的段落。</p></div>`);
 }
 function handle(act,id,el){
  if(act.startsWith('ai-')){if(act!=='ai-scope')closeMenu();Advisor.act(act.slice(3),id,el);return}
  if(Advisor.busy())return;
+ if(act==='studio'){Studio.open(id);return}
+ if(act.startsWith('lab-')){closeMenu();Studio.command(act.slice(4),id);return}
  const s=current(),r=byId(id),p=r?.p,issue=getIssues().find(x=>x.id===id);
  const paper=docs.find(q=>q.id===id);
  if(!['filter','chapterOptions','export','more'].includes(act))closeMenu();
@@ -535,7 +541,7 @@ function handle(act,id,el){
    docs=docs.filter(q=>q.id!==id);if(!docs.length)docs=[E.create()];selectPaper(paper===d?docs[0]:d);persist(id);toast('论文已删除');
  },true);break;
  case 'section':d.current=id;page='edit';filter='all';close();persist();render(true);break;
- case 'page':page=id;filter='all';flagsFilter='open';render(true);break;
+ case 'page':Studio.remember();page=id;filter='all';flagsFilter='open';render(true);if(id==='edit')Studio.restore();break;
  case 'chapterOptions':menu(el,[['renameSection','Pencil','章节名称与审阅要求'],['newSection','Plus','新增章节'],d.sections.indexOf(s)>0?['upSec','ChevronUp','章节上移']:null,d.sections.indexOf(s)<d.sections.length-1?['downSec','ChevronDown','章节下移']:null,['removeSec','Trash2','删除本章','','dangerText']].filter(Boolean));break;
  case 'upSec':case 'downSec':{const i=d.sections.indexOf(s);d.sections.splice(i,1);d.sections.splice(i+(act==='upSec'?-1:1),0,s);update('章节顺序已更新');break}
  case 'removeSec':if(d.sections.length<=1)return toast('请至少保留一个章节',false);
@@ -617,7 +623,7 @@ function handle(act,id,el){
  case 'terms':termDialog();break;
  case 'help':help();break;
  case 'import':importDialog();break;
- case 'export':menu(el,[['download','Columns3','三栏对照稿 · Word','report'],['download','FileText','已确认正文 · Word','clean'],['download','FileJson','审阅备份 · JSON','backup']]);break;
+ case 'export':menu(el,[['lab-word','FilePenLine','原格式修订副本'],['studio','ClipboardCheck','投稿前检查','submit'],null,['download','Columns3','三栏对照稿 · Word','report'],['download','FileText','已确认正文 · Word','clean'],['download','FileJson','审阅备份 · JSON','backup']]);break;
  case 'download':
   if(id==='clean')confirmAct('导出正文稿','采用已采纳的修改，其余段落保留原文。Word 包含当前各章的文本，不含原版式、公式及图表。','导出 Word',()=>M.download(d,id));
   else M.download(d,id);break;
@@ -632,7 +638,7 @@ document.addEventListener('keydown',e=>{
  if(single&&page==='edit'&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&['ArrowUp','ArrowDown'].includes(e.key)&&!$dlg.open&&!$('#aiDlg').open&&$menu.hidden&&!Advisor.busy()&&!document.body.classList.contains('openSide')){
   e.preventDefault();stepParagraph(e.key==='ArrowDown'?1:-1);return;
  }
- if(e.key==='Escape'){closeMenu();document.body.classList.remove('openSide')}
+ if(e.key==='Escape'){if(!$dlg.open&&!$('#aiDlg').open&&$menu.hidden)Studio.leave();closeMenu();document.body.classList.remove('openSide')}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$dlg.open&&!$('#aiDlg').open){e.preventDefault();find()}
 });
 $dlg.addEventListener('change',e=>{
@@ -643,4 +649,5 @@ $dlg.addEventListener('submit',e=>{e.preventDefault();try{actionForForm?.(new Fo
 $dlg.addEventListener('click',e=>{if(e.target===$dlg){const r=$dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}});
 scrollBox.addEventListener('scroll',closeMenu,{passive:true});
 window.addEventListener('resize',closeMenu);
-load().then(()=>Advisor.init());
+Studio.bind();
+load().then(()=>{Studio.restore();return Advisor.init()});
